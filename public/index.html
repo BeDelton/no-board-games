@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mafia night</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&family=Limelight&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#191733;--panel:#26234a;--ink:#eeeaff;--accent:#f2c14e;--blood:#c8385a}
+body.day{--bg:#cfe3ee;--panel:#fff;--ink:#1d2540;--accent:#8a2546}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,sans-serif;transition:background .8s,color .8s}
+main{max-width:30rem;margin:auto;padding:1.25rem}
+h1,h2{font-family:Limelight,serif;font-weight:400;line-height:1.15}h1{font-size:2.6rem}
+button,input{font:inherit;box-sizing:border-box;width:100%;padding:.75rem;margin:.3rem 0;border-radius:.5rem;border:2px solid transparent;background:var(--panel);color:var(--ink)}
+button{cursor:pointer;text-align:left}button.go{background:var(--accent);color:var(--bg);font-weight:700;text-align:center}
+button[aria-pressed=true]{border-color:var(--accent)}button:disabled{opacity:.55;cursor:default}
+label{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:.5rem 0}label input{width:5rem}label input[type=checkbox]{width:1.4rem;height:1.4rem}
+#card{text-align:center;border:2px solid var(--accent);padding:1.25rem;user-select:none;-webkit-user-select:none;touch-action:none}
+#err{color:var(--blood);font-weight:700;min-height:1.5em}
+.news{font-size:1.2rem;border-left:4px solid var(--blood);padding-left:.75rem}
+</style>
+<main><div id="app"></div><p id="err" role="alert"></p></main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const store = { get(){ try { return JSON.parse(localStorage.mafia || 'null'); } catch { return null; } }, set(v){ try { localStorage.mafia = JSON.stringify(v); } catch {} } };
+let session = store.get(), S = null, chosen = null, last = '', turn = '', seq = 0;
+
+async function api(action, data = {}) {
+  const mine = ++seq;
+  try {
+    const r = await fetch('/api/game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...session, ...data }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    if (j.token) { session = { token: j.token, code: j.state.code }; store.set(session); }
+    if (mine === seq) { S = j.state; render(); }
+    if (action !== 'state') $('#err').textContent = '';
+  } catch (e) {
+    $('#err').textContent = e.message;
+    if (/No room|not in this room/.test(e.message)) leave();
+  }
+}
+function leave() { session = S = null; last = ''; store.set(null); render(); }
+
+function home() {
+  const code = esc(new URLSearchParams(location.search).get('room') || '');
+  return `<h1>Mafia night</h1><p>Everyone plays. The app deals the roles and runs the game.</p>
+  <input id="name" placeholder="Your name" maxlength="16">
+  <input id="code" placeholder="Room code" maxlength="4" value="${code}" style="text-transform:uppercase">
+  <button class="go" data-a="join">Join room</button><button data-a="create" style="text-align:center">Create a new room</button>`;
+}
+function lobby() {
+  const s = S.settings, off = S.me.host ? '' : 'disabled';
+  const box = (k, t) => `<label>${t}<input type="checkbox" data-s="${k}" ${s[k] ? 'checked' : ''} ${off}></label>`;
+  return `<h1>${S.code}</h1><button data-a="share">Copy invite link</button>
+  <h2>${S.players.length} in the room</h2>${S.players.map(p => `<div>${esc(p.name)}${p.host ? ' (host)' : ''}</div>`).join('')}
+  <h2>Rules</h2><label>Mafia members<input type="number" min="1" max="5" data-s="mafia" value="${s.mafia}" ${off}></label>
+  ${box('detective', 'Detective')}${box('doctor', 'Doctor')}${box('selfSave', 'Doctor can save themselves')}${box('reveal', 'Reveal roles on death')}
+  ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p>Waiting for the host to start.</p>'}`;
+}
+function game() {
+  const { me, phase, players } = S, night = phase === 'night';
+  const name = id => esc(players.find(p => p.id === id)?.name || '');
+  const news = S.log.slice(-2).map(l => `<p class="news">${esc(l)}</p>`).join('');
+  if (phase === 'over') return `<h1>${S.winner === 'town' ? 'The town wins' : 'The Mafia wins'}</h1>${news}
+    ${players.map(p => `<div>${esc(p.name)}: ${p.role}</div>`).join('')}
+    ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : ''}`;
+  const prompt = !night ? 'Talk it out, then vote' : { mafia: 'Choose who to kill', doctor: 'Choose who to save', detective: 'Choose who to investigate', villager: 'Who do you suspect?' }[me.role];
+  const can = p => p.alive && !(night && me.role === 'mafia' && p.role === 'mafia') && !(night && me.role === 'doctor' && p.id === me.id && !S.settings.selfSave);
+  const sel = me.pick || chosen;
+  const option = (id, text) => `<button data-pick="${id}" aria-pressed="${sel === id}" ${me.pick ? 'disabled' : ''}>${text}</button>`;
+  return `<h1>${night ? 'Night' : 'Day'} ${S.round}</h1>${news}
+  <button id="card">Hold to see your role</button>
+  ${me.alive ? `<h2>${prompt}</h2>${players.filter(can).map(p => option(p.id, esc(p.name))).join('')}${night ? '' : option('skip', 'Vote for nobody')}
+    <button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Choice locked' : 'Lock in choice'}</button>`
+    : '<h2>You are out. Watch quietly.</h2>'}
+  <p>${night ? `Waiting on ${S.waiting} player(s).` : 'Still to vote: ' + S.waiting.map(esc).join(', ')}</p>
+  <p>Eliminated: ${players.filter(p => !p.alive).map(p => esc(p.name) + (p.role ? ` (${p.role})` : '')).join(', ') || 'nobody yet'}</p>
+  ${me.host ? '<button data-a="force">End this phase now (if someone is away)</button>' : ''}`;
+}
+function secret() {
+  const { me, players } = S;
+  const team = me.role === 'mafia' ? players.filter(p => p.role === 'mafia' && p.id !== me.id).map(p => {
+    const w = players.find(x => x.id === p.wants);
+    return `Partner: ${p.name}${w ? ', wants ' + w.name : ''}`;
+  }) : [];
+  return ['You are ' + (me.role === 'mafia' ? 'Mafia' : 'the ' + me.role), ...team, ...me.notes].join('\n');
+}
+function render() {
+  const now = S ? S.code + S.phase + S.round : '';
+  if (now !== turn) { turn = now; chosen = null; }
+  const key = JSON.stringify([S, chosen]);
+  if (key === last) return;
+  last = key;
+  document.body.className = S?.phase === 'day' ? 'day' : '';
+  const typing = !S && $('#name');
+  if (!typing) $('#app').innerHTML = !S ? home() : S.phase === 'lobby' ? lobby() : game();
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.pick) { chosen = b.dataset.pick; return render(); }
+  const a = b.dataset.a;
+  if (!a) return;
+  if (a === 'share') { await navigator.clipboard.writeText(`${location.origin}/?room=${S.code}`); b.textContent = 'Link copied'; return; }
+  const data = a === 'create' || a === 'join' ? { name: $('#name').value, token: null, code: $('#code').value } : a === 'pick' ? { target: chosen, phase: S.phase, round: S.round } : {};
+  b.disabled = true;
+  await api(a, data);
+  b.disabled = false;
+});
+document.addEventListener('change', e => {
+  if (!e.target.dataset.s) return;
+  const settings = { ...S.settings };
+  settings[e.target.dataset.s] = e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value);
+  api('settings', { settings });
+});
+document.addEventListener('pointerdown', e => { if (e.target.id === 'card') { e.target.style.whiteSpace = 'pre-line'; e.target.textContent = secret(); } });
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { const c = $('#card'); if (c) c.textContent = 'Hold to see your role'; }));
+document.addEventListener('keydown', e => { if (e.target.id === 'card' && (e.key === ' ' || e.key === 'Enter')) e.target.textContent = secret(); });
+document.addEventListener('keyup', e => { if (e.target.id === 'card') e.target.textContent = 'Hold to see your role'; });
+
+render();
+async function poll() {
+  if (session && !document.hidden) await api('state');
+  setTimeout(poll, 2000);
+}
+poll();
+</script>
