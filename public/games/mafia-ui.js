@@ -72,15 +72,57 @@ function tutorial(done) {
     const [kind, text] = SCENES[i];
     el.innerHTML = `<div class="scene ${kind}" aria-hidden="true">${'<b></b>'.repeat(5)}</div><p role="status">${text}</p><small>${i + 1} of ${SCENES.length}</small><button>Skip</button>`;
     el.querySelector('button').onclick = finish;
-    timer = setTimeout(() => show(i + 1), 3500);
+    // Longer text stays up longer.
+    timer = setTimeout(() => show(i + 1), 1500 + text.split(' ').length * 400);
   };
   document.body.append(el);
   show(0);
 }
+// Vote count, elimination and night death scenes.
+let seen = null, waits = [];
+const later = (ms, fn) => waits.push(setTimeout(fn, ms));
+function endCut() { waits.forEach(clearTimeout); waits = []; document.querySelector('.cut')?.remove(); }
+function overlay(cls, html) {
+  const el = document.createElement('div');
+  el.className = 'cut ' + cls;
+  el.innerHTML = html;
+  document.body.append(el);
+  return el;
+}
+function death(done) {
+  overlay('death', '<i aria-hidden="true"></i><h2 role="status">You were killed in the night</h2>');
+  later(3800, () => { endCut(); done(); });
+}
+function voteScene(ev, done) {
+  const { players, me } = S, n = players.length, mine = players.findIndex(p => p.id === me.id);
+  // Show everyone who was alive for this vote.
+  const list = players.map((p, i) => ({ p, i })).filter(({ p }) => p.alive || p.id === ev.out);
+  const seats = list.map(({ p, i }) => {
+    const a = Math.PI / 2 + (i - mine) * 2 * Math.PI / n;
+    return `<div class="voter" data-id="${p.id}" style="left:${50 + 42 * Math.cos(a)}%;top:${50 + 42 * Math.sin(a)}%">${esc(p.name)}<i></i><strong>0</strong><span></span></div>`;
+  }).join('');
+  const el = overlay('', `<h1>The votes are in</h1><div class="stage">${seats}</div><p>Votes for nobody: ${ev.votes.skip || 0}</p><h2 role="status"></h2>`);
+  const voters = [...el.querySelectorAll('.voter')], max = Math.max(0, ...Object.values(ev.votes));
+  for (let k = 1; k <= max; k++) later(k * 600, () => voters.forEach(v => { v.querySelector('strong').textContent = Math.min(k, ev.votes[v.dataset.id] || 0); }));
+  let t = max * 600 + 1200;
+  const out = voters.find(v => v.dataset.id === ev.out), title = el.querySelector('h2');
+  if (out) {
+    later(t, () => voters.forEach(v => v.classList.add(v === out ? 'chosen' : 'dim')));
+    later(t += 1500, () => { out.classList.add('red'); title.textContent = `${players.find(p => p.id === ev.out).name} was voted out`; });
+    if (ev.role) later(t += 2000, () => { out.querySelector('span').textContent = ev.role === 'mafia' ? 'They were Mafia' : `They were the ${ev.role}`; });
+  } else later(t, () => { title.textContent = 'Nobody was voted out'; });
+  later(t + 3000, () => { endCut(); done(); });
+}
 function onTurn(phase) {
   endTutorial();
+  endCut();
+  const ev = S.event, fresh = ev && ev.id !== seen;
+  seen = ev?.id || null;
+  const next = () => { if (phase === 'night' || phase === 'day') sky(phase); };
+  if (fresh && ev.type === 'vote') return voteScene(ev, next);
+  if (fresh && ev.out === S.me.id) return death(next);
   if (phase === 'night' && S.round === 1) tutorial(() => sky(phase));
-  else if (phase === 'night' || phase === 'day') sky(phase);
+  else next();
 }
 
 return { name: 'Mafia', rules, play: game, onTurn };
