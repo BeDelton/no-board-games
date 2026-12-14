@@ -50,7 +50,7 @@ const actions = {
     g.players.forEach(p => Object.assign(p, { alive: true, role: null, notes: [] }));
   }
 };
-const hostOnly = ['kick', 'choose', 'settings', 'start', 'force', 'lobby'];
+const hostOnly = ['kick', 'choose', 'settings', 'start', 'force', 'tally', 'lobby'];
 
 async function locked(code, fn) {
   const key = 'lock:' + code, id = randomUUID();
