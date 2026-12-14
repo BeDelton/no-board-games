@@ -54,5 +54,34 @@ document.addEventListener('pointerdown', e => { if (e.target.id === 'card') { e.
 document.addEventListener('keydown', e => { if (e.target.id === 'card' && (e.key === ' ' || e.key === 'Enter')) e.target.textContent = secret(); });
 document.addEventListener('keyup', e => { if (e.target.id === 'card') e.target.textContent = 'Hold to see your role'; });
 
-return { name: 'Mafia', rules, play: game, onTurn: phase => { if (['night', 'day'].includes(phase)) sky(phase); } };
+// Short how-to-play shown on every phone when a game starts.
+const SCENES = [
+  ['deal', 'Everyone gets a secret role. Hold the card to peek at yours.'],
+  ['dark', 'At night, everyone taps a dot and locks in, so nobody stands out. The Mafia choose a victim.'],
+  ['vote', 'By day, talk it out and vote someone off.'],
+  ['win', 'The town wins by removing all the Mafia. The Mafia win when they equal everyone else.']
+];
+let timer;
+function endTutorial() { clearTimeout(timer); document.querySelector('.tutorial')?.remove(); }
+function tutorial(done) {
+  const el = document.createElement('div');
+  el.className = 'tutorial';
+  const finish = () => { endTutorial(); done(); };
+  const show = i => {
+    if (i === SCENES.length) return finish();
+    const [kind, text] = SCENES[i];
+    el.innerHTML = `<div class="scene ${kind}" aria-hidden="true">${'<b></b>'.repeat(5)}</div><p role="status">${text}</p><small>${i + 1} of ${SCENES.length}</small><button>Skip</button>`;
+    el.querySelector('button').onclick = finish;
+    timer = setTimeout(() => show(i + 1), 3500);
+  };
+  document.body.append(el);
+  show(0);
+}
+function onTurn(phase) {
+  endTutorial();
+  if (phase === 'night' && S.round === 1) tutorial(() => sky(phase));
+  else if (phase === 'night' || phase === 'day') sky(phase);
+}
+
+return { name: 'Mafia', rules, play: game, onTurn };
 })();
