@@ -34,6 +34,10 @@ const actions = {
     if (g.phase === 'lobby' || g.phase === 'over') g.players = g.players.filter(p => p !== me);
     if (g.host === me.id) g.host = g.players.find(p => p !== me)?.id || null;
   },
+  kick(g, me, { id }) {
+    if (id === me.id) fail('You cannot kick yourself.');
+    g.players = g.players.filter(p => p.id !== id);
+  },
   choose(g, me, { game }) {
     if (!Object.hasOwn(GAMES, game)) fail('That game is not available yet.');
     Object.assign(g, { game, settings: GAMES[game].defaults() });
@@ -45,7 +49,7 @@ const actions = {
     g.players.forEach(p => Object.assign(p, { alive: true, role: null, notes: [] }));
   }
 };
-const hostOnly = ['choose', 'settings', 'start', 'force', 'lobby'];
+const hostOnly = ['kick', 'choose', 'settings', 'start', 'force', 'lobby'];
 
 async function locked(code, fn) {
   const key = 'lock:' + code, id = randomUUID();
@@ -102,7 +106,7 @@ export default async function handler(req, res) {
         const act = actions[action] && Object.hasOwn(actions, action) ? actions[action] : Object.hasOwn(gameOf(g).actions, action) ? gameOf(g).actions[action] : null;
         if (!act) fail('Unknown action.');
         if (hostOnly.includes(action) && g.host !== me.id) fail('Only the host can do that.');
-        if (['choose', 'start', 'settings'].includes(action) && g.phase !== 'lobby') fail('The game is already running.');
+        if (['kick', 'choose', 'start', 'settings'].includes(action) && g.phase !== 'lobby') fail('The game is already running.');
         act(g, me, body);
       }
       await save(g);
