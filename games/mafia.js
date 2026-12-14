@@ -24,24 +24,23 @@ function checkWin(g) {
   return g.winner;
 }
 
-function kill(g, p, how) {
-  p.alive = false;
-  g.log.push(`${p.name} ${how}.` + (g.settings.reveal ? ` They were ${p.role === 'mafia' ? 'Mafia' : 'a ' + p.role}.` : ''));
-}
-
 function resolve(g) {
   const living = alive(g);
   if (g.phase === 'night') {
     const by = role => living.filter(p => p.role === role).map(p => g.picks[p.id]).filter(Boolean);
     const target = g.players.find(p => p.id === tally(by('mafia'), true));
-    if (target && !by('doctor').includes(target.id)) kill(g, target, 'was killed in the night');
+    const out = target && !by('doctor').includes(target.id) ? target : null;
+    if (out) out.alive = false;
     else g.log.push('Morning comes. Nobody died.');
+    g.event = { id: Date.now(), type: 'night', out: out?.id || null };
     g.picks = {};
     if (!checkWin(g)) g.phase = 'day';
   } else {
     const out = g.players.find(p => p.id === tally(living.map(p => g.picks[p.id]).filter(Boolean), false));
-    if (out) kill(g, out, 'was voted out');
-    else g.log.push('The town could not agree. Nobody was voted out.');
+    const votes = {};
+    living.forEach(p => { const v = g.picks[p.id]; if (v) votes[v] = (votes[v] || 0) + 1; });
+    if (out) out.alive = false;
+    g.event = { id: Date.now(), type: 'vote', votes, out: out?.id || null, role: out && g.settings.reveal ? out.role : null };
     g.picks = {};
     if (!checkWin(g)) { g.phase = 'night'; g.round++; g.log.push('Night falls. Everyone, make your choice.'); }
   }
@@ -56,7 +55,7 @@ export function start(g) {
     if (s.doctor) roles.push('doctor');
     while (roles.length < n) roles.push('villager');
     g.players.forEach(p => Object.assign(p, { alive: true, notes: [], role: roles.splice(randomInt(roles.length), 1)[0] }));
-    Object.assign(g, { phase: 'night', round: 1, winner: null, picks: {}, log: ['Night falls. Everyone, make your choice.'] });
+    Object.assign(g, { phase: 'night', round: 1, winner: null, picks: {}, event: null, log: ['Night falls. Everyone, make your choice.'] });
   }
 
 export const actions = {
@@ -81,7 +80,7 @@ export const actions = {
 export function view(g, me) {
   const mafia = me.role === 'mafia';
   return {
-    phase: g.phase, round: g.round, settings: g.settings, log: g.log, winner: g.winner,
+    phase: g.phase, round: g.round, settings: g.settings, log: g.log, event: g.event || null, winner: g.winner,
     me: { id: me.id, role: me.role, alive: me.alive, notes: me.notes, pick: g.picks[me.id] || null, host: g.host === me.id },
     players: g.players.map(p => ({
       id: p.id, name: p.name, alive: p.alive, host: p.id === g.host,
@@ -91,4 +90,3 @@ export function view(g, me) {
     waiting: g.phase === 'day' ? alive(g).filter(p => !g.picks[p.id]).map(p => p.name) : alive(g).filter(p => !g.picks[p.id]).length
   };
 }
-
