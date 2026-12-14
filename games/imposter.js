@@ -10,9 +10,9 @@ const WORDS = {
   objects: 'Umbrella:Forecast,Mirror:Copy,Candle:Wax,Ladder:Climb,Backpack:Straps,Clock:Hands,Scissors:Pair,Pillow:Soft,Key:Turn,Camera:Memory,Toothbrush:Morning,Balloon:Party',
   activities: 'Camping:Tent,Bowling:Lane,Fishing:Patience,Painting:Color,Karaoke:Microphone,Skiing:Cold,Gardening:Dirt,Surfing:Balance,Baking:Oven,Chess:Quiet,Dancing:Rhythm,Hiking:Boots'
 };
-const FLAGS = [...Object.keys(WORDS), 'hint', 'starter', 'order'];
+const FLAGS = [...Object.keys(WORDS), 'hint', 'starter', 'order', 'online'];
 
-export const defaults = () => ({ imposters: 1, ...Object.fromEntries(FLAGS.map(k => [k, k !== 'order'])) });
+export const defaults = () => ({ imposters: 1, ...Object.fromEntries(FLAGS.map(k => [k, k !== 'order' && k !== 'online'])) });
 export const clean = s => ({ imposters: Math.min(5, Math.max(1, Math.floor(Number(s.imposters)) || 1)), ...Object.fromEntries(FLAGS.map(k => [k, !!s[k]])) });
 
 function shuffle(list) {
@@ -33,11 +33,40 @@ export function start(g) {
   const ids = shuffle(g.players.map(p => p.id));
   const imposters = shuffle(ids).slice(0, s.imposters);
   g.players.forEach(p => Object.assign(p, { alive: true, role: imposters.includes(p.id) ? 'imposter' : 'crew' }));
-  Object.assign(g, { category, phase: 'play', round: (g.round || 0) + 1, log: [], word, hint, order: s.order ? ids : null, starter: s.starter ? ids[0] : null });
+  Object.assign(g, { picks: {}, event: null, winner: null, candidates: null, category, phase: 'play', round: (g.round || 0) + 1, log: [], word, hint, order: s.order ? ids : null, starter: s.starter ? ids[0] : null });
+}
+
+const alive = g => g.players.filter(p => p.alive);
+
+function tally(g) {
+  const votes = {};
+  alive(g).forEach(p => { const v = g.picks[p.id]; if (v) votes[v] = (votes[v] || 0) + 1; });
+  const max = Math.max(0, ...Object.values(votes));
+  if (!max) return;
+  const top = Object.keys(votes).filter(id => votes[id] === max);
+  const out = top.length === 1 ? g.players.find(p => p.id === top[0]) : null;
+  g.candidates = out ? null : top; // a tie means everyone revotes between the tied players
+  if (out) out.alive = false;
+  g.event = { id: Date.now(), votes, out: out?.id || null, role: out?.role || null };
+  g.picks = {};
+  g.round++;
+  const imps = alive(g).filter(p => p.role === 'imposter').length;
+  if (!imps) g.winner = 'crew';
+  else if (imps >= alive(g).length - imps) g.winner = 'imposters';
+  if (g.winner) g.phase = 'reveal';
 }
 
 export const actions = {
-  force(g) { if (g.phase === 'play') g.phase = 'reveal'; }
+  pick(g, me, { target, round, phase }) {
+    if (!g.settings.online || g.phase !== 'play' || phase !== 'play' || round !== g.round) fail('That vote has ended.');
+    if (!me.alive) fail('Eliminated players cannot vote.');
+    if (g.picks[me.id]) fail('Your vote is already locked.');
+    if (!alive(g).some(p => p.id === target) || (g.candidates && !g.candidates.includes(target))) fail('You cannot vote for that player.');
+    g.picks[me.id] = target;
+    if (alive(g).every(p => g.picks[p.id])) tally(g);
+  },
+  tally(g) { if (g.settings.online && g.phase === 'play') tally(g); },
+  force(g) { if (g.phase === 'play') { g.phase = 'reveal'; g.event = null; } }
 };
 
 // Imposters are never sent the word.
@@ -46,8 +75,10 @@ export function view(g, me) {
   return {
     phase: g.phase, round: g.round, settings: g.settings,
     category: playing ? g.category : null,
-    me: { id: me.id, host: g.host === me.id, imposter: playing && imposter, word: playing && !imposter ? g.word : null, hint: playing && imposter && g.settings.hint ? g.hint : null },
-    players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, imposter: over && p.role === 'imposter' })),
+    winner: g.winner || null, event: g.event || null, candidates: g.candidates || null,
+    waiting: alive(g).filter(p => !g.picks?.[p.id]).map(p => p.id),
+    me: { id: me.id, alive: me.alive, pick: g.picks?.[me.id] || null, host: g.host === me.id, imposter: playing && imposter, word: playing && !imposter ? g.word : null, hint: playing && imposter && g.settings.hint ? g.hint : null },
+    players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, alive: p.alive, imposter: over && p.role === 'imposter' })),
     word: over ? g.word : null,
     starter: playing ? g.starter : null,
     order: playing ? g.order : null
