@@ -50,9 +50,9 @@ function tally(g) {
   g.event = { id: Date.now(), votes, out: out?.id || null, role: out?.role || null };
   g.picks = {};
   g.round++;
-  const imps = alive(g).filter(p => p.role === 'imposter').length;
-  if (!imps) g.winner = 'crew';
-  else if (imps >= alive(g).length - imps) g.winner = 'imposters';
+  // One wrong vote and the imposters win. A tie removes nobody.
+  if (out && out.role !== 'imposter') g.winner = 'imposters';
+  else if (!alive(g).some(p => p.role === 'imposter')) g.winner = 'crew';
   if (g.winner) g.phase = 'reveal';
 }
 
