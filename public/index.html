@@ -62,6 +62,7 @@ function lobby() {
   ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p>Waiting for the host to start.</p>'}<button data-a="leave">Leave room</button>`;
 }
 function render() {
+  if (S && window.Games[S.game]?.busy?.()) return; // never redraw mid-drag
   const now = S ? S.code + S.phase + S.round : '';
   if (now !== turn) { turn = now; chosen = null; if (S) Games[S.game].onTurn(S.phase); }
   const key = JSON.stringify([S, chosen]);
