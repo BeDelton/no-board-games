@@ -14,6 +14,7 @@ button{cursor:pointer;text-align:left}button.go{background:var(--accent);color:v
 button[aria-pressed=true]{border-color:var(--accent)}button:disabled{opacity:.55;cursor:default}
 label{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:.5rem 0}label input{width:5rem}label input[type=checkbox]{width:1.4rem;height:1.4rem}
 #err{color:var(--blood);font-weight:700;min-height:1.5em}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:3rem}.row button{width:auto;padding:.4rem .9rem}
 </style>
 <link rel="stylesheet" href="/games/mafia.css">
 <main><div id="app"></div><p id="err" role="alert"></p></main>
@@ -52,7 +53,7 @@ function home() {
 function lobby() {
   const off = S.me.host ? '' : 'disabled';
   return `<h1>${S.code}</h1><button data-a="share">Copy invite link</button>
-  <h2>${S.players.length} in the room</h2>${S.players.map(p => `<div>${esc(p.name)}${p.host ? ' (host)' : ''}</div>`).join('')}
+  <h2>${S.players.length} in the room</h2>${S.players.map(p => `<div class="row"><span>${esc(p.name)}${p.host ? ' (host)' : ''}</span>${S.me.host && !p.host ? `<button data-a="kick" data-id="${p.id}" aria-label="Kick ${esc(p.name)}">Kick</button>` : ''}</div>`).join('')}
   <h2>Game</h2><select id="game" aria-label="Game" ${off}>${Object.entries(Games).map(([id, g]) => `<option value="${id}" ${id === S.game ? 'selected' : ''}>${g.name}</option>`).join('')}<option disabled>Hidden roles and policies (coming soon)</option></select>
   <h2>Rules</h2>${Games[S.game].rules(S.settings, off)}
   ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p>Waiting for the host to start.</p>'}<button data-a="leave">Leave room</button>`;
@@ -73,7 +74,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.a;
   if (!a) return;
   if (a === 'share') { await navigator.clipboard.writeText(`${location.origin}/?room=${S.code}`); b.textContent = 'Link copied'; return; }
-  const data = a === 'create' || a === 'join' ? { name: $('#name').value, token: null, code: $('#code').value } : a === 'pick' ? { target: chosen, phase: S.phase, round: S.round } : {};
+  const data = a === 'create' || a === 'join' ? { name: $('#name').value, token: null, code: $('#code').value } : a === 'kick' ? { id: b.dataset.id } : a === 'pick' ? { target: chosen, phase: S.phase, round: S.round } : {};
   b.disabled = true;
   await api(a, data);
   b.disabled = false;
