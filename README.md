@@ -3,7 +3,7 @@
 ## Deploy
 1. Put this folder in a GitHub repository.
 2. In Vercel: Add New > Project, import it. Framework preset: Other. Deploy.
-3. In the project's Storage tab, add Upstash for Redis (from the Marketplace) and connect it to the project.
+3. In the project's Storage tab, connect a Redis database that provides REDIS_URL.
 4. Redeploy so the new environment variables are picked up.
 
 ## Run locally

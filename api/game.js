@@ -1,14 +1,16 @@
 import { randomInt, randomUUID } from 'node:crypto';
+import { createClient } from 'redis';
 
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const TTL = 6 * 3600;
 
+let client;
 async function redis(...cmd) {
-  const r = await fetch(URL_, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}` }, body: JSON.stringify(cmd) });
-  const j = await r.json();
-  if (j.error) throw new Error(j.error);
-  return j.result;
+  if (!client) {
+    client = createClient({ url: process.env.REDIS_URL });
+    client.on('error', e => console.error('Redis:', e.message));
+    client = client.connect().catch(e => { client = null; throw e; });
+  }
+  return (await client).sendCommand(cmd.map(String));
 }
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 const pick = a => a[randomInt(a.length)];
@@ -128,7 +130,7 @@ async function locked(code, fn) {
 export default async function handler(req, res) {
   try {
     if (req.method !== 'POST') return res.status(405).end();
-    if (!URL_ || !TOKEN) fail('Database not connected. See the README, step 3.');
+    if (!process.env.REDIS_URL) fail('Database not connected. See the README, step 3.');
     const body = req.body || {};
     const { action, token } = body;
 
