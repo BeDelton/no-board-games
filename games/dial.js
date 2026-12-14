@@ -29,7 +29,7 @@ export function start(g) {
 }
 
 function open(g) {
-  Object.assign(g, { phase: 'guess', index: 0, dial: 50, guesses: {}, result: null, round: g.round + 1 });
+  Object.assign(g, { phase: 'guess', index: 0, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1 });
 }
 function finishWriting(g) {
   g.queue = shuffle(g.boards.filter(b => b.hint));
@@ -74,6 +74,7 @@ export const actions = {
   move(g, me, { at, n }) {
     guesser(g, me, n);
     if (!g.settings.solo) g.dial = clamp(at);
+    else if (!(me.id in g.guesses)) g.live[me.id] = clamp(at);
   },
   lock(g, me, { at, n }) {
     guesser(g, me, n);
@@ -87,7 +88,7 @@ export const actions = {
     if (g.host !== me.id) fail('Only the host can do that.');
     if (g.phase !== 'guess' || !g.result) return;
     if (g.index + 1 >= g.queue.length) return Object.assign(g, { phase: 'over', round: g.round + 1 });
-    Object.assign(g, { index: g.index + 1, dial: 50, guesses: {}, result: null, round: g.round + 1 });
+    Object.assign(g, { index: g.index + 1, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1 });
   }
 };
 
@@ -103,9 +104,12 @@ export function view(g, me) {
     Object.assign(out, {
       index: g.index, total: g.queue.length, team: g.team, dial: g.settings.solo ? null : g.dial,
       board: { ...b, target: g.result || b.owner === me.id ? b.target : null },
-      locked: g.guesses[me.id] ?? null, result: g.result
+      locked: g.guesses[me.id] ?? null, live: g.settings.solo && b.owner === me.id ? { ...g.live, ...g.guesses } : null, result: g.result
     });
   }
-  if (g.phase === 'over') Object.assign(out, { team: g.team, max: g.queue.length * 4 });
+  if (g.phase === 'over') {
+    out.team = g.team; out.max = g.queue.length * 4;
+    out.players.forEach(p => { p.max = g.queue.reduce((t, b) => t + (b.owner === p.id ? 2 * (g.players.length - 1) : 4), 0); });
+  }
   return out;
 }
