@@ -33,7 +33,7 @@ export function start(g) {
   const ids = shuffle(g.players.map(p => p.id));
   const imposters = shuffle(ids).slice(0, s.imposters);
   g.players.forEach(p => Object.assign(p, { alive: true, role: imposters.includes(p.id) ? 'imposter' : 'crew' }));
-  Object.assign(g, { phase: 'play', round: (g.round || 0) + 1, log: [], word, hint, order: s.order ? ids : null, starter: s.starter ? ids[0] : null });
+  Object.assign(g, { category, phase: 'play', round: (g.round || 0) + 1, log: [], word, hint, order: s.order ? ids : null, starter: s.starter ? ids[0] : null });
 }
 
 export const actions = {
@@ -45,6 +45,7 @@ export function view(g, me) {
   const playing = g.phase !== 'lobby', over = g.phase === 'reveal', imposter = me.role === 'imposter';
   return {
     phase: g.phase, round: g.round, settings: g.settings,
+    category: playing ? g.category : null,
     me: { id: me.id, host: g.host === me.id, imposter: playing && imposter, word: playing && !imposter ? g.word : null, hint: playing && imposter && g.settings.hint ? g.hint : null },
     players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, imposter: over && p.role === 'imposter' })),
     word: over ? g.word : null,
