@@ -26,11 +26,24 @@ button.seat{position:absolute;transform:translate(-50%,-50%);width:4.5rem;margin
 .deal b{border-radius:.3rem;height:3rem;animation:deal .5s both}
 .dark b{opacity:.35}.dark b:nth-child(4){animation:target 1s .8s both}
 .vote b:nth-child(2){animation:out 2s 1s both}
-.win b{animation:hop .7s 2 alternate}.win b:nth-child(3){background:var(--blood);animation:out 1.5s 1.5s both}
+.win b{animation:hop .7s 2 alternate}.win b:nth-child(3){animation:out 1.5s 1.5s both}
 .scene b:nth-child(2){animation-delay:.15s}.scene b:nth-child(3){animation-delay:.3s}.scene b:nth-child(4){animation-delay:.45s}.scene b:nth-child(5){animation-delay:.6s}
 .vote b:nth-child(2),.win b:nth-child(3){animation-delay:1.2s}.dark b:nth-child(4){animation-delay:.8s}
 @keyframes deal{from{opacity:0;transform:translateY(-3rem) rotateY(180deg)}}
 @keyframes target{to{opacity:1;background:var(--blood);transform:scale(1.4)}}
-@keyframes out{40%{background:var(--blood)}to{background:var(--blood);opacity:.15;transform:translateY(2rem)}}
+@keyframes out{40%{background:var(--blood);opacity:1}to{background:var(--blood);opacity:0;transform:translateY(2rem)}}
 @keyframes hop{to{transform:translateY(-1rem)}}
 @media (prefers-reduced-motion:reduce){.scene b{animation-duration:.01s!important;animation-iteration-count:1!important}}
+
+.cut{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1rem}
+.stage{position:relative;width:min(19rem,90vw);aspect-ratio:1}
+.voter{position:absolute;transform:translate(-50%,-50%);width:4rem;font-size:.8rem;line-height:1.2;transition:left 1.2s,top 1.2s,opacity .8s}
+.voter i{display:block;width:1.7rem;height:1.7rem;margin:.2rem auto;border-radius:50%;background:var(--ink);transition:background 1s,transform 1.2s}
+.voter strong{display:block;font-size:1.1rem;color:var(--accent);min-height:1.3rem}
+.voter.chosen{left:50%!important;top:50%!important;width:9rem;z-index:1}.voter.chosen i{transform:scale(2);margin:1rem auto}
+.voter.red i{background:var(--blood)}.voter.dim{opacity:.2}
+.cut h2{min-height:2.5em}
+.death i{width:5rem;height:5rem;border-radius:50%;background:var(--ink);animation:die 2.5s .3s both}
+.cut.death{background:#2a0610;color:#fff}
+@keyframes die{15%,35%{transform:translateX(-.6rem);background:var(--blood)}25%,45%{transform:translateX(.6rem);background:var(--blood)}to{transform:translateY(4rem) scale(.3);background:var(--blood);opacity:0}}
+@media (prefers-reduced-motion:reduce){.voter,.voter i{transition:none}.death i{animation-duration:.01s}}
