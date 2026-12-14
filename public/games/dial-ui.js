@@ -1,5 +1,6 @@
 (window.Games ||= {}).dial = (() => {
-let local = null, dragging = false, ticked = 0;
+let local = null, dragging = false, ticked = 0, sentAt = 0, polled = 0;
+const cur = {};
 const drafts = {};
 
 const xy = (v, r) => [100 - r * Math.cos(v / 100 * Math.PI), 100 - r * Math.sin(v / 100 * Math.PI)];
@@ -15,10 +16,41 @@ function dial(target, needles = [], live = false) {
       return wedge(target + a, target + b, c) + (mid >= 0 && mid <= 100 ? `<text x="${x}" y="${y}" font-size="7" text-anchor="middle" fill="#1d2540">${n}</text>` : '');
     }).join('');
   }
-  return `<svg ${live ? 'id="dial"' : ''} viewBox="0 0 200 110" style="width:100%;touch-action:none" role="img" aria-label="Dial">
-  <path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--panel)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#f3efe6"/>${bands}
-  ${needles.map(([v, label]) => { const [x, y] = xy(v, 66), [tx, ty] = xy(v, 55); return `<line class="needle" x1="100" y1="100" x2="${x}" y2="${y}" stroke="#d32f45" stroke-width="3" stroke-linecap="round"/>${label ? `<text x="${tx}" y="${ty}" font-size="7" text-anchor="middle" fill="#1d2540">${label}</text>` : ''}`; }).join('')}
+  const bars = needles.map(([k, v, label], i) => {
+    if (cur[k] === undefined) cur[k] = v;
+    const r = [72, 56, 40][i % 3], w = label ? label.length * 3.6 + 8 : 0;
+    const [x, y] = xy(cur[k], r);
+    return `<g class="needle" data-k="${k}" data-v="${v}" transform="rotate(${cur[k] * 1.8} 100 100)"><line x1="100" y1="100" x2="34" y2="100" stroke="#d32f45" stroke-width="3" stroke-linecap="round"/></g>`
+      + (label ? `<g class="tag" data-k="${k}" data-r="${r}" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-6" width="${w}" height="12" rx="6" fill="#1d2540" stroke="#ffb74d"/><text y="2.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff">${esc(label)}</text></g>` : '');
+  }).join('');
+  return `<svg ${live ? 'id="dial"' : ''} viewBox="0 0 200 110" style="width:100%;touch-action:none;overflow:visible" role="img" aria-label="Dial">
+  <path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--panel)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#f3efe6"/>${bands}${bars}
   <circle cx="100" cy="100" r="10" fill="#d32f45"/></svg>`;
+}
+// Glide every needle and its name toward the latest position.
+function glide() {
+  document.querySelectorAll('.needle').forEach(n => {
+    const k = n.dataset.k, v = Number(n.dataset.v);
+    cur[k] += (v - cur[k]) * (k.startsWith('end') ? 0.03 : 0.1);
+    n.setAttribute('transform', `rotate(${cur[k] * 1.8} 100 100)`);
+    const tag = n.parentNode.querySelector(`.tag[data-k="${k}"]`);
+    if (tag) tag.setAttribute('transform', `translate(${xy(cur[k], Number(tag.dataset.r))})`);
+  });
+  requestAnimationFrame(glide);
+}
+// Final gauge: the needle sweeps across Poor to Amazing.
+function gauge() {
+  const solo = S.settings.solo;
+  const who = solo ? S.players.map(p => ['end' + p.id, p.max ? p.score / p.max * 100 : 0, p.name]) : [['endteam', S.max ? S.team / S.max * 100 : 0, '']];
+  who.forEach(([k]) => { cur[k] = 0; });
+  const zones = ['Poor', 'Okay', 'Good', 'Amazing'].map((t, i) => {
+    const [x, y] = xy(i * 25 + 12.5, 101);
+    return `${wedge(i * 25, i * 25 + 25, ['#e57373', '#ffb74d', '#4db6ac', '#b39ddb'][i])}<text x="${x}" y="${y}" font-size="8" text-anchor="middle" fill="var(--ink)">${t}</text>`;
+  }).join('');
+  const svg = dial(null, who).replace(/<path d="M14 100[^>]*>/, m => m + zones);
+  const list = solo ? [...S.players].sort((a, b) => b.score / b.max - a.score / a.max).map(p => `<div>${esc(p.name)}: ${p.score} of ${p.max}</div>`).join('') : `<h2>${S.team} of ${S.max} points</h2>`;
+  const el = overlay('win', `<h1>How did you do?</h1><div style="width:min(22rem,90vw);margin:1rem 0">${svg}</div>${list}<button>Continue</button>`);
+  el.querySelector('button').onclick = endCut;
 }
 const ends = b => `<div style="display:flex;justify-content:space-between;gap:1rem;font-weight:700"><span>← ${esc(b.left)}</span><span>${esc(b.right)} →</span></div>`;
 const clock = () => { const s = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -32,18 +64,25 @@ function play() {
   const name = id => esc(players.find(p => p.id === id)?.name || 'Someone');
   let body = '';
   if (phase === 'write') {
-    body = `<h2 id="clock">${clock()}</h2><p>Write a hint that points to the middle of the colors on each board.</p>` + S.boards.map(b => `
-      ${ends(b)}${dial(b.target)}
+    const i = Number(chosen) || 0, b = S.boards[i];
+    body = `<h2 id="clock">${clock()}</h2><p>Prompt ${i + 1} of ${S.boards.length}. Hint at the middle of the colors.</p>
+      ${dial(b.target)}${ends(b)}
       <input data-draft="${b.id}" maxlength="60" placeholder="Your hint" value="${esc(drafts[b.id] ?? b.hint)}">
-      <button data-d="hint" data-id="${b.id}">${b.hint ? 'Saved. Tap to update' : 'Save hint'}</button>`).join('')
+      <div style="display:flex;gap:.5rem"><button data-page="${i - 1}" ${i ? '' : 'disabled'}>Back</button><button data-page="${i + 1}" ${i + 1 < S.boards.length ? '' : 'disabled'}>Next prompt</button></div>
+      <button class="go" data-d="hint" data-id="${b.id}">${b.hint ? 'Saved. Tap to update' : 'Save hint'}</button>
+      <p>${S.boards.filter(x => x.hint).length} of ${S.boards.length} saved</p>`
       + (me.host ? '<button data-a="force">End writing now</button>' : '');
   } else if (phase === 'guess') {
     const { board, result, locked } = S, writer = board.owner === me.id;
     const canMove = !writer && !result && locked == null;
     const at = settings.solo ? locked ?? local ?? 50 : local ?? S.dial;
-    const needles = result?.rows ? result.rows.map(r => [r.at, name(r.id)]) : writer && !result && settings.solo ? [] : [[at]];
+    const who = id => players.find(p => p.id === id)?.name || 'Someone';
+    const needles = result?.rows ? result.rows.map(r => [r.id, r.at, who(r.id)])
+      : writer && settings.solo ? Object.entries(S.live || {}).map(([id, v]) => [id, v, who(id)])
+      : [[settings.solo ? me.id : 'dial', at, '']];
+    if (canMove) cur[needles[0][0]] = at;
     body = `<p>Hint ${S.index + 1} of ${S.total}, by ${name(board.owner)}${settings.solo ? '' : ` · Team score ${S.team}`}</p>
-      <h2 style="text-align:center">“${esc(board.hint)}”</h2>${ends(board)}${dial(board.target, needles, canMove)}`;
+      <h2 style="text-align:center">“${esc(board.hint)}”</h2>${dial(board.target, needles, canMove)}${ends(board)}`;
     if (result) {
       body += result.rows
         ? result.rows.map(r => `<div>${name(r.id)}: +${r.pts}</div>`).join('') + `<div>${name(board.owner)} (hint): +${result.bonus}</div>`
@@ -67,10 +106,8 @@ function onTurn(phase) {
   endCut();
   local = null; dragging = false;
   if (phase === 'write') Object.keys(drafts).forEach(k => delete drafts[k]);
-  if (phase !== 'over' || !S.settings.solo) return;
-  const best = Math.max(...S.players.map(p => p.score));
-  const top = S.players.filter(p => p.score === best);
-  winScene({ won: p => p.score === best, cls: 'gold', title: top.length > 1 ? "It's a draw" : `${esc(top[0].name)} wins` });
+  Object.keys(cur).forEach(k => delete cur[k]);
+  if (phase === 'over') gauge();
 }
 
 // Move only the needle while dragging, so the page is not redrawn under your finger.
@@ -80,31 +117,49 @@ function turn(e) {
   const r = svg.getBoundingClientRect(), k = r.width / 200;
   const dx = e.clientX - (r.left + 100 * k), dy = Math.max(0, r.top + 100 * k - e.clientY);
   local = 100 - Math.atan2(dy, dx) / Math.PI * 100;
-  const [x, y] = xy(local, 66), line = svg.querySelector('.needle');
-  line.setAttribute('x2', x); line.setAttribute('y2', y);
+  const n = svg.querySelector('.needle');
+  cur[n.dataset.k] = local; n.dataset.v = local;
+  n.setAttribute('transform', `rotate(${local * 1.8} 100 100)`);
+  // Share the position while dragging so others can watch it move.
+  if (Date.now() - sentAt > 500) { sentAt = Date.now(); api('move', { at: local, n: S.index }); }
 }
 document.addEventListener('pointerdown', e => { if (e.target.closest?.('#dial')) { dragging = true; turn(e); } });
 document.addEventListener('pointermove', e => { if (dragging) turn(e); });
 document.addEventListener('pointerup', async () => {
   if (!dragging) return;
   dragging = false;
-  if (!S.settings.solo) { const sent = local; await api('move', { at: sent, n: S.index }); if (local === sent && !dragging) local = null; }
+  const sent = local;
+  await api('move', { at: sent, n: S.index });
+  if (!S.settings.solo && local === sent && !dragging) local = null;
+  render();
 });
 document.addEventListener('pointercancel', () => { dragging = false; });
 document.addEventListener('input', e => { if (e.target.dataset.draft) drafts[e.target.dataset.draft] = e.target.value; });
 document.addEventListener('click', e => {
+  const page = e.target.closest('[data-page]');
+  if (page) {
+    // Keep whatever was typed when moving between prompts.
+    const b = S.boards[Number(chosen) || 0], text = drafts[b.id];
+    chosen = page.dataset.page; render();
+    if (text !== undefined && text.trim() !== b.hint) api('hint', { id: b.id, text });
+    return;
+  }
   const b = e.target.closest('[data-d]');
   if (!b) return;
   const { d, id } = b.dataset;
   if (d === 'hint') api('hint', { id, text: drafts[id] ?? S.boards.find(x => x.id === id).hint });
   else api(d, { n: S.index, at: local ?? S.dial ?? 50 });
 });
+requestAnimationFrame(glide);
 setInterval(() => {
-  if (S?.game !== 'dial' || S.phase !== 'write') return;
+  if (S?.game !== 'dial') return;
+  // Refresh faster while a dial is moving.
+  if (S.phase === 'guess' && !S.result && !dragging && !document.hidden && Date.now() - polled > 900) { polled = Date.now(); api('state'); }
+  if (S.phase !== 'write') return;
   const el = $('#clock');
   if (el) el.textContent = clock();
   if (Date.now() >= S.deadline && Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
 }, 500);
 
-return { name: 'Dead Center', rules, play, onTurn };
+return { name: 'Dead Center', rules, play, onTurn, busy: () => dragging };
 })();
