@@ -1,0 +1,111 @@
+import { randomInt } from 'node:crypto';
+const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
+const PAIRS = 'Hot/Cold,Cheap/Expensive,Quiet/Loud,Boring/Exciting,Healthy/Unhealthy,Useless/Useful,Scary/Cute,Old/New,Soft/Hard,Underrated/Overrated,Casual/Fancy,Easy/Difficult,Common/Rare,Bad gift/Great gift,Slow/Fast,Smells bad/Smells great,Childish/Grown-up,Safe/Dangerous,Small talk/Deep talk,Snack/Meal,Weird/Normal,Forgettable/Memorable,Relaxing/Stressful,Villain/Hero'.split(',');
+const WRITE_MS = 5 * 60 * 1000;
+
+export const defaults = () => ({ solo: false });
+export const clean = s => ({ solo: !!Number(s.solo) });
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// Target and guesses run from 0 to 100. The 4 band always fits; 2 and 3 can run off an end.
+const points = (guess, target) => { const d = Math.abs(guess - target); return d <= 3 ? 4 : d <= 9 ? 3 : d <= 15 ? 2 : 0; };
+
+export function start(g) {
+  if (g.players.length < 2) fail('You need at least 2 players.');
+  let deck = [];
+  const boards = [];
+  g.players.forEach(p => {
+    for (let i = 0; i < 3; i++) {
+      if (!deck.length) deck = shuffle([...PAIRS]);
+      const [left, right] = deck.pop().split('/');
+      boards.push({ id: p.id + i, owner: p.id, left, right, target: 3 + randomInt(95), hint: '' });
+    }
+    p.score = 0;
+  });
+  Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, deadline: Date.now() + WRITE_MS, queue: [], team: 0 });
+}
+
+function open(g) {
+  Object.assign(g, { phase: 'guess', index: 0, dial: 50, guesses: {}, result: null, round: g.round + 1 });
+}
+function finishWriting(g) {
+  g.queue = shuffle(g.boards.filter(b => b.hint));
+  if (g.queue.length) open(g);
+  else Object.assign(g, { phase: 'over', round: g.round + 1 });
+}
+function reveal(g) {
+  if (g.phase !== 'guess' || g.result) return;
+  const b = g.queue[g.index], writer = g.players.find(p => p.id === b.owner);
+  if (!g.settings.solo) {
+    const pts = points(g.dial, b.target);
+    g.team += pts;
+    g.result = { pts };
+    return;
+  }
+  let bonus = 0;
+  const rows = Object.entries(g.guesses).map(([id, at]) => {
+    const pts = points(at, b.target), p = g.players.find(x => x.id === id);
+    if (p) p.score += pts;
+    bonus += pts === 4 ? 2 : pts ? 1 : 0;
+    return { id, at, pts };
+  });
+  if (writer) writer.score += bonus;
+  g.result = { rows, bonus };
+}
+
+function guesser(g, me, n) {
+  if (g.phase !== 'guess' || g.result || n !== g.index) fail('That board is finished.');
+  if (g.queue[g.index].owner === me.id) fail('You wrote this hint, so the others guess.');
+}
+const clamp = v => Math.min(100, Math.max(0, Number(v) || 0));
+
+export const actions = {
+  hint(g, me, { id, text }) {
+    const b = g.phase === 'write' && Date.now() < g.deadline && g.boards.find(x => x.id === id && x.owner === me.id);
+    if (!b) fail('Writing time is over.');
+    b.hint = String(text || '').trim().slice(0, 60);
+    if (g.boards.every(x => x.hint || !g.players.some(p => p.id === x.owner))) finishWriting(g);
+  },
+  tick(g) { if (g.phase === 'write' && Date.now() >= g.deadline) finishWriting(g); },
+  force(g) { if (g.phase === 'write') finishWriting(g); },
+  move(g, me, { at, n }) {
+    guesser(g, me, n);
+    if (!g.settings.solo) g.dial = clamp(at);
+  },
+  lock(g, me, { at, n }) {
+    guesser(g, me, n);
+    if (!g.settings.solo) { g.dial = clamp(at); return reveal(g); }
+    g.guesses[me.id] = clamp(at);
+    const writer = g.queue[g.index].owner;
+    if (g.players.every(p => p.id === writer || p.id in g.guesses)) reveal(g);
+  },
+  tally(g) { reveal(g); },
+  next(g, me) {
+    if (g.host !== me.id) fail('Only the host can do that.');
+    if (g.phase !== 'guess' || !g.result) return;
+    if (g.index + 1 >= g.queue.length) return Object.assign(g, { phase: 'over', round: g.round + 1 });
+    Object.assign(g, { index: g.index + 1, dial: 50, guesses: {}, result: null, round: g.round + 1 });
+  }
+};
+
+// Targets stay on the server until the writer or a reveal is allowed to see them.
+export function view(g, me) {
+  const out = {
+    phase: g.phase, round: g.round, settings: g.settings, me: { id: me.id, host: g.host === me.id },
+    players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, score: p.score || 0 }))
+  };
+  if (g.phase === 'write') Object.assign(out, { deadline: g.deadline, boards: g.boards.filter(b => b.owner === me.id) });
+  if (g.phase === 'guess') {
+    const b = g.queue[g.index];
+    Object.assign(out, {
+      index: g.index, total: g.queue.length, team: g.team, dial: g.settings.solo ? null : g.dial,
+      board: { ...b, target: g.result || b.owner === me.id ? b.target : null },
+      locked: g.guesses[me.id] ?? null, result: g.result
+    });
+  }
+  if (g.phase === 'over') Object.assign(out, { team: g.team, max: g.queue.length * 4 });
+  return out;
+}
