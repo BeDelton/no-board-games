@@ -1,9 +1,10 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { createClient } from 'redis';
 import * as mafia from '../games/mafia.js';
+import * as imposter from '../games/imposter.js';
 
 // Add each new game here.
-const GAMES = { mafia };
+const GAMES = { mafia, imposter };
 const gameOf = g => GAMES[g.game] || mafia;
 const view = (g, me) => ({ code: g.code, game: g.game, ...gameOf(g).view(g, me) });
 
