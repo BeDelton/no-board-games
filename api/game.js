@@ -64,6 +64,11 @@ function resolve(g) {
 }
 
 const actions = {
+  leave(g, me) {
+    // Mid-game the seat stays so roles are not disturbed; the host job still moves on.
+    if (g.phase === 'lobby' || g.phase === 'over') g.players = g.players.filter(p => p !== me);
+    if (g.host === me.id) g.host = g.players.find(p => p !== me)?.id || null;
+  },
   settings(g, me, { settings: s }) {
     g.settings = { mafia: Math.min(5, Math.max(1, Number(s.mafia) || 1)), detective: !!s.detective, doctor: !!s.doctor, selfSave: !!s.selfSave, reveal: !!s.reveal };
   },

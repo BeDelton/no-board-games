@@ -16,4 +16,4 @@
 - Every living player picks someone at night (villagers' picks do nothing), so tapping gives nobody away.
 - Mafia split votes are broken at random. Day vote ties eliminate nobody.
 - Mafia wins when they equal or outnumber everyone else.
-- Rooms expire 6 hours after the last change. Refreshing keeps your seat.
+- Rooms expire 6 hours after the last change. Set REMEMBER_SESSION in public/index.html to true so refreshing keeps your seat.

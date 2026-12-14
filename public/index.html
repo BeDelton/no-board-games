@@ -22,7 +22,9 @@ label{display:flex;justify-content:space-between;align-items:center;gap:1rem;mar
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const store = { get(){ try { return JSON.parse(localStorage.mafia || 'null'); } catch { return null; } }, set(v){ try { localStorage.mafia = JSON.stringify(v); } catch {} } };
+// false for testing: every tab is a new player and a refresh forgets your seat. Set to true for real games.
+const REMEMBER_SESSION = false;
+const store = { get(){ if (!REMEMBER_SESSION) return null; try { return JSON.parse(localStorage.mafia || 'null'); } catch { return null; } }, set(v){ if (!REMEMBER_SESSION) return; try { localStorage.mafia = JSON.stringify(v); } catch {} } };
 let session = store.get(), S = null, chosen = null, last = '', turn = '', seq = 0;
 
 async function api(action, data = {}) {
@@ -39,7 +41,7 @@ async function api(action, data = {}) {
     if (/No room|not in this room/.test(e.message)) leave();
   }
 }
-function leave() { session = S = null; last = ''; store.set(null); render(); }
+function leave() { history.replaceState(null, '', '/'); session = S = null; last = ''; store.set(null); render(); }
 
 function home() {
   const code = esc(new URLSearchParams(location.search).get('room') || '');
@@ -55,7 +57,7 @@ function lobby() {
   <h2>${S.players.length} in the room</h2>${S.players.map(p => `<div>${esc(p.name)}${p.host ? ' (host)' : ''}</div>`).join('')}
   <h2>Rules</h2><label>Mafia members<input type="number" min="1" max="5" data-s="mafia" value="${s.mafia}" ${off}></label>
   ${box('detective', 'Detective')}${box('doctor', 'Doctor')}${box('selfSave', 'Doctor can save themselves')}${box('reveal', 'Reveal roles on death')}
-  ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p>Waiting for the host to start.</p>'}`;
+  ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p>Waiting for the host to start.</p>'}<button data-a="leave">Leave room</button>`;
 }
 function game() {
   const { me, phase, players } = S, night = phase === 'night';
@@ -63,7 +65,7 @@ function game() {
   const news = S.log.slice(-2).map(l => `<p class="news">${esc(l)}</p>`).join('');
   if (phase === 'over') return `<h1>${S.winner === 'town' ? 'The town wins' : 'The Mafia wins'}</h1>${news}
     ${players.map(p => `<div>${esc(p.name)}: ${p.role}</div>`).join('')}
-    ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : ''}`;
+    ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : ''}<button data-a="leave">Leave room</button>`;
   const prompt = !night ? 'Talk it out, then vote' : { mafia: 'Choose who to kill', doctor: 'Choose who to save', detective: 'Choose who to investigate', villager: 'Who do you suspect?' }[me.role];
   const can = p => p.alive && !(night && me.role === 'mafia' && p.role === 'mafia') && !(night && me.role === 'doctor' && p.id === me.id && !S.settings.selfSave);
   const sel = me.pick || chosen;
@@ -75,7 +77,7 @@ function game() {
     : '<h2>You are out. Watch quietly.</h2>'}
   <p>${night ? `Waiting on ${S.waiting} player(s).` : 'Still to vote: ' + S.waiting.map(esc).join(', ')}</p>
   <p>Eliminated: ${players.filter(p => !p.alive).map(p => esc(p.name) + (p.role ? ` (${p.role})` : '')).join(', ') || 'nobody yet'}</p>
-  ${me.host ? '<button data-a="force">End this phase now (if someone is away)</button>' : ''}`;
+  ${me.host ? '<button data-a="force">End this phase now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
 }
 function secret() {
   const { me, players } = S;
@@ -106,6 +108,7 @@ document.addEventListener('click', async e => {
   b.disabled = true;
   await api(a, data);
   b.disabled = false;
+  if (a === 'leave') leave();
 });
 document.addEventListener('change', e => {
   if (!e.target.dataset.s) return;
