@@ -18,3 +18,19 @@ button.seat{position:absolute;transform:translate(-50%,-50%);width:4.5rem;margin
 .seat[aria-pressed=true] i{border-color:var(--accent);background-color:var(--accent);box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--accent)}
 .seat.dead{opacity:.4}.seat.dead i{background-color:var(--blood)}.seat.dead span:first-child{text-decoration:line-through}
 .news{font-size:1.2rem;border-left:4px solid var(--blood);padding-left:.75rem}
+
+.tutorial{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1.5rem;text-align:center}
+.tutorial p{font-size:1.25rem;max-width:20rem;min-height:6rem;margin:0}.tutorial button{max-width:10rem;text-align:center}
+.scene{display:flex;gap:.8rem;height:5rem;align-items:center}
+.scene b{width:2rem;height:2rem;border-radius:50%;background:var(--ink)}
+.deal b{border-radius:.3rem;height:3rem;animation:deal .5s both}
+.dark b{opacity:.35}.dark b:nth-child(4){animation:target 1s .8s both}
+.vote b:nth-child(2){animation:out 2s 1s both}
+.win b{animation:hop .7s 2 alternate}.win b:nth-child(3){background:var(--blood);animation:out 1.5s 1.5s both}
+.scene b:nth-child(2){animation-delay:.15s}.scene b:nth-child(3){animation-delay:.3s}.scene b:nth-child(4){animation-delay:.45s}.scene b:nth-child(5){animation-delay:.6s}
+.vote b:nth-child(2),.win b:nth-child(3){animation-delay:1.2s}.dark b:nth-child(4){animation-delay:.8s}
+@keyframes deal{from{opacity:0;transform:translateY(-3rem) rotateY(180deg)}}
+@keyframes target{to{opacity:1;background:var(--blood);transform:scale(1.4)}}
+@keyframes out{40%{background:var(--blood)}to{background:var(--blood);opacity:.15;transform:translateY(2rem)}}
+@keyframes hop{to{transform:translateY(-1rem)}}
+@media (prefers-reduced-motion:reduce){.scene b{animation-duration:.01s!important;animation-iteration-count:1!important}}
