@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>No Board Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&family=Limelight&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#191733;--panel:#26234a;--ink:#eeeaff;--accent:#f2c14e;--blood:#c8385a}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,sans-serif}
+main{max-width:30rem;margin:auto;padding:1.25rem}
+h1,h2{font-family:Limelight,serif;font-weight:400;line-height:1.15}h1{font-size:2.6rem}
+button,input,select{font:inherit;box-sizing:border-box;width:100%;padding:.75rem;margin:.3rem 0;border-radius:.5rem;border:2px solid transparent;background:var(--panel);color:var(--ink)}
+button{cursor:pointer;text-align:left}button.go{background:var(--accent);color:var(--bg);font-weight:700;text-align:center}
+button[aria-pressed=true]{border-color:var(--accent)}button:disabled{opacity:.55;cursor:default}
+label{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:.5rem 0}label input{width:5rem}label input[type=checkbox]{width:1.4rem;height:1.4rem}
+#err{color:var(--blood);font-weight:700;min-height:1.5em}
+</style>
+<link rel="stylesheet" href="/games/mafia.css">
+<main><div id="app"></div><p id="err" role="alert"></p></main>
+<script src="/games/mafia-ui.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// false for testing: every tab is a new player and a refresh forgets your seat. Set to true for real games.
+const REMEMBER_SESSION = false;
+const store = { get(){ if (!REMEMBER_SESSION) return null; try { return JSON.parse(localStorage.mafia || 'null'); } catch { return null; } }, set(v){ if (!REMEMBER_SESSION) return; try { localStorage.mafia = JSON.stringify(v); } catch {} } };
+let session = store.get(), S = null, chosen = null, last = '', turn = '', seq = 0;
+
+async function api(action, data = {}) {
+  const mine = ++seq;
+  try {
+    const r = await fetch('/api/game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...session, ...data }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    if (j.token) { session = { token: j.token, code: j.state.code }; store.set(session); }
+    if (mine === seq) { S = j.state; render(); }
+    if (action !== 'state') $('#err').textContent = '';
+  } catch (e) {
+    $('#err').textContent = e.message;
+    if (/No room|not in this room/.test(e.message)) leave();
+  }
+}
+function leave() { history.replaceState(null, '', '/'); session = S = null; last = ''; store.set(null); render(); }
+
+function home() {
+  const code = esc(new URLSearchParams(location.search).get('room') || '');
+  return `<h1>No Board Games</h1><p>Party games with no board, and nobody sits out.</p>
+  <input id="name" placeholder="Your name" maxlength="16">
+  <input id="code" placeholder="Room code" maxlength="4" value="${code}" style="text-transform:uppercase">
+  <button class="go" data-a="join">Join room</button><button data-a="create" style="text-align:center">Create a new room</button>`;
+}
+function lobby() {
+  const off = S.me.host ? '' : 'disabled';
+  return `<h1>${S.code}</h1><button data-a="share">Copy invite link</button>
+  <h2>${S.players.length} in the room</h2>${S.players.map(p => `<div>${esc(p.name)}${p.host ? ' (host)' : ''}</div>`).join('')}
+  <h2>Game</h2><select id="game" aria-label="Game" ${off}>${Object.entries(Games).map(([id, g]) => `<option value="${id}" ${id === S.game ? 'selected' : ''}>${g.name}</option>`).join('')}<option disabled>Hidden roles and policies (coming soon)</option></select>
+  <h2>Rules</h2>${Games[S.game].rules(S.settings, off)}
+  ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p>Waiting for the host to start.</p>'}<button data-a="leave">Leave room</button>`;
+}
+function render() {
+  const now = S ? S.code + S.phase + S.round : '';
+  if (now !== turn) { turn = now; chosen = null; if (S) Games[S.game].onTurn(S.phase); }
+  const key = JSON.stringify([S, chosen]);
+  if (key === last) return;
+  last = key;
+  const typing = !S && $('#name');
+  if (!typing) $('#app').innerHTML = !S ? home() : S.phase === 'lobby' ? lobby() : Games[S.game].play();
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.pick) { chosen = b.dataset.pick; return render(); }
+  const a = b.dataset.a;
+  if (!a) return;
+  if (a === 'share') { await navigator.clipboard.writeText(`${location.origin}/?room=${S.code}`); b.textContent = 'Link copied'; return; }
+  const data = a === 'create' || a === 'join' ? { name: $('#name').value, token: null, code: $('#code').value } : a === 'pick' ? { target: chosen, phase: S.phase, round: S.round } : {};
+  b.disabled = true;
+  await api(a, data);
+  b.disabled = false;
+  if (a === 'leave') leave();
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'game') return api('choose', { game: e.target.value });
+  if (!e.target.dataset.s) return;
+  const settings = { ...S.settings };
+  settings[e.target.dataset.s] = e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value);
+  api('settings', { settings });
+});
+
+render();
+async function poll() {
+  if (session && !document.hidden) await api('state');
+  setTimeout(poll, 2000);
+}
+poll();
+</script>

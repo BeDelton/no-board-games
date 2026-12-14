@@ -1,0 +1,58 @@
+(window.Games ||= {}).mafia = (() => {
+function rules(s, off) {
+  const box = (k, t) => `<label>${t}<input type="checkbox" data-s="${k}" ${s[k] ? 'checked' : ''} ${off}></label>`;
+  return `<label>Mafia members<input type="number" min="1" max="5" data-s="mafia" value="${s.mafia}" ${off}></label>
+  ${box('detective', 'Detective')}${box('doctor', 'Doctor')}${box('selfSave', 'Doctor can save themselves')}${box('reveal', 'Reveal roles on death')}`;
+}
+// Players sit around a table, with you at the bottom.
+function circle(sel) {
+  const { players, me, phase } = S, n = players.length, mine = players.findIndex(p => p.id === me.id);
+  const night = phase === 'night';
+  return `<div class="circle ${n > 10 ? 'many' : ''}">${players.map((p, i) => {
+    const a = Math.PI / 2 + (i - mine) * 2 * Math.PI / n;
+    const open = phase !== 'over' && me.alive && !me.pick && p.alive && !(night && me.role === 'mafia' && p.role === 'mafia') && !(night && me.role === 'doctor' && p.id === me.id && !S.settings.selfSave);
+    const note = !p.alive || phase === 'over' ? p.role || 'out' : p.id === me.id ? 'you' : '';
+    return `<button class="seat ${p.alive ? '' : 'dead'}" style="left:${50 + (n > 10 ? 42 : 32) * Math.cos(a)}%;top:${50 + (n > 10 ? 43 : 33) * Math.sin(a)}%" data-pick="${p.id}" aria-pressed="${sel === p.id}" ${open ? '' : 'disabled'}><span>${esc(p.name)}</span><i></i><span>${note || '&nbsp;'}</span></button>`;
+  }).join('')}</div>`;
+}
+function game() {
+  const { me, phase, players } = S, night = phase === 'night';
+  const news = S.log.slice(-2).map(l => `<p class="news">${esc(l)}</p>`).join('');
+  if (phase === 'over') return `<h1>${S.winner === 'town' ? 'The town wins' : 'The Mafia wins'}</h1>${news}
+    ${circle()}
+    ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : ''}<button data-a="leave">Leave room</button>`;
+  const prompt = !night ? 'Talk it out, then vote' : { mafia: 'Choose who to kill', doctor: 'Choose who to save', detective: 'Choose who to investigate', villager: 'Who do you suspect?' }[me.role];
+  const sel = me.pick || chosen;
+  return `<h1>${night ? 'Night' : 'Day'} ${S.round}</h1>${news}
+  <button id="card">Hold to see your role</button>
+  <h2>${me.alive ? prompt : 'You are out. Watch quietly.'}</h2>
+  ${circle(sel)}
+  ${me.alive ? `${night ? '' : `<button data-pick="skip" aria-pressed="${sel === 'skip'}" ${me.pick ? 'disabled' : ''}>Vote for nobody</button>`}
+    <button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Choice locked' : 'Lock in choice'}</button>` : ''}
+  <p>${night ? `Waiting on ${S.waiting} player(s).` : 'Still to vote: ' + S.waiting.map(esc).join(', ')}</p>
+  ${me.host ? '<button data-a="force">End this phase now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
+}
+function secret() {
+  const { me, players } = S;
+  const team = me.role === 'mafia' ? players.filter(p => p.role === 'mafia' && p.id !== me.id).map(p => {
+    const w = players.find(x => x.id === p.wants);
+    return `Partner: ${p.name}${w ? ', wants ' + w.name : ''}`;
+  }) : [];
+  return ['You are ' + (me.role === 'mafia' ? 'Mafia' : 'the ' + me.role), ...team, ...me.notes].join('\n');
+}
+// The moon or sun crosses the screen whenever the phase changes.
+function sky(phase) {
+  document.querySelector('.sky')?.remove();
+  const el = document.createElement('div');
+  el.className = 'sky ' + phase;
+  el.innerHTML = `<div class="orbit" aria-hidden="true"><div class="orb"></div></div><p role="status">${phase === 'night' ? 'Night falls' : 'Morning comes'}</p>`;
+  document.body.append(el);
+  setTimeout(() => el.remove(), 2600);
+}
+document.addEventListener('pointerdown', e => { if (e.target.id === 'card') { e.target.style.whiteSpace = 'pre-line'; e.target.textContent = secret(); } });
+['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { const c = $('#card'); if (c) c.textContent = 'Hold to see your role'; }));
+document.addEventListener('keydown', e => { if (e.target.id === 'card' && (e.key === ' ' || e.key === 'Enter')) e.target.textContent = secret(); });
+document.addEventListener('keyup', e => { if (e.target.id === 'card') e.target.textContent = 'Hold to see your role'; });
+
+return { name: 'Mafia', rules, play: game, onTurn: phase => { if (['night', 'day'].includes(phase)) sky(phase); } };
+})();
