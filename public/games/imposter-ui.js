@@ -20,14 +20,17 @@ function play() {
   ${turns}${end}<button data-a="leave">Leave game</button>`;
 }
 
-const secret = () => !S.me.imposter ? S.me.word : 'Imposter' + (S.me.hint ? '\nHint: ' + S.me.hint : '');
-const set = (el, open) => { if (el) el.textContent = open ? secret() : CLOSED; };
+// Category on top for everyone, then the word or a red "Imposter".
+const secret = () => `Category: ${esc(S.category[0].toUpperCase() + S.category.slice(1))}\n` + (S.me.imposter
+  ? '<strong style="color:#ff5c6c">Imposter</strong>' + (S.me.hint ? '\nHint: ' + esc(S.me.hint) : '')
+  : `<strong>${esc(S.me.word)}</strong>`);
+const set = (el, open) => { if (el) el.innerHTML = open ? secret() : CLOSED; };
 const isKey = e => e.target.id === 'word' && (e.key === ' ' || e.key === 'Enter');
 document.addEventListener('pointerdown', e => { if (e.target.id === 'word') set(e.target, true); });
 ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => set($('#word'), false)));
 document.addEventListener('keydown', e => { if (isKey(e)) set(e.target, true); });
 document.addEventListener('keyup', e => { if (e.target.id === 'word') set(e.target, false); });
-document.addEventListener('contextmenu', e => { if (e.target.id === 'word') e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (e.target.closest?.('#word')) e.preventDefault(); });
 
 return { name: 'Imposter', rules, play, onTurn() {} };
 })();
