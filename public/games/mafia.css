@@ -47,3 +47,6 @@ button.seat{position:absolute;transform:translate(-50%,-50%);width:4.5rem;margin
 .cut.death{background:#2a0610;color:#fff}
 @keyframes die{15%,35%{transform:translateX(-.6rem);background:var(--blood)}25%,45%{transform:translateX(.6rem);background:var(--blood)}to{transform:translateY(4rem) scale(.3);background:var(--blood);opacity:0}}
 @media (prefers-reduced-motion:reduce){.voter,.voter i{transition:none}.death i{animation-duration:.01s}}
+.seat.voted span:first-child{color:#5ee08a;font-weight:700}
+.voter.gold i{background:var(--accent);transform:scale(1.4)}.cut.win .voter.red i{transform:scale(1.4)}
+.cut.win h1{min-height:3.2rem}.cut.win button{max-width:10rem;text-align:center}
