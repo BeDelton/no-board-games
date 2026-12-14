@@ -15,6 +15,13 @@ button{cursor:pointer;text-align:left}button.go{background:var(--accent);color:v
 button[aria-pressed=true]{border-color:var(--accent)}button:disabled{opacity:.55;cursor:default}
 label{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:.5rem 0}label input{width:5rem}label input[type=checkbox]{width:1.4rem;height:1.4rem}
 #card{text-align:center;border:2px solid var(--accent);padding:1.25rem;user-select:none;-webkit-user-select:none;touch-action:none}
+.circle{position:relative;aspect-ratio:4/5;margin:1rem 0}
+button.seat{position:absolute;transform:translate(-50%,-50%);width:5rem;margin:0;padding:0;border:0;background:none;text-align:center;font-size:.9rem;line-height:1.2;opacity:1}
+.many button.seat{width:3.2rem;font-size:.72rem}
+.seat span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.seat i{display:block;width:2rem;height:2rem;margin:.2rem auto;border-radius:50%;background:var(--ink);border:4px solid transparent;box-sizing:border-box;background-clip:padding-box}
+.seat[aria-pressed=true] i{border-color:var(--accent);background-color:var(--accent);box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--accent)}
+.seat.dead{opacity:.4}.seat.dead i{background-color:var(--blood)}.seat.dead span:first-child{text-decoration:line-through}
 #err{color:var(--blood);font-weight:700;min-height:1.5em}
 .news{font-size:1.2rem;border-left:4px solid var(--blood);padding-left:.75rem}
 </style>
@@ -59,24 +66,32 @@ function lobby() {
   ${box('detective', 'Detective')}${box('doctor', 'Doctor')}${box('selfSave', 'Doctor can save themselves')}${box('reveal', 'Reveal roles on death')}
   ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p>Waiting for the host to start.</p>'}<button data-a="leave">Leave room</button>`;
 }
+// Players sit around a table, with you at the bottom.
+function circle(sel) {
+  const { players, me, phase } = S, n = players.length, mine = players.findIndex(p => p.id === me.id);
+  const night = phase === 'night';
+  return `<div class="circle ${n > 10 ? 'many' : ''}">${players.map((p, i) => {
+    const a = Math.PI / 2 + (i - mine) * 2 * Math.PI / n;
+    const open = phase !== 'over' && me.alive && !me.pick && p.alive && !(night && me.role === 'mafia' && p.role === 'mafia') && !(night && me.role === 'doctor' && p.id === me.id && !S.settings.selfSave);
+    const note = !p.alive || phase === 'over' ? p.role || 'out' : p.id === me.id ? 'you' : '';
+    return `<button class="seat ${p.alive ? '' : 'dead'}" style="left:${50 + 40 * Math.cos(a)}%;top:${50 + 42 * Math.sin(a)}%" data-pick="${p.id}" aria-pressed="${sel === p.id}" ${open ? '' : 'disabled'}><span>${esc(p.name)}</span><i></i><span>${note || '&nbsp;'}</span></button>`;
+  }).join('')}</div>`;
+}
 function game() {
   const { me, phase, players } = S, night = phase === 'night';
-  const name = id => esc(players.find(p => p.id === id)?.name || '');
   const news = S.log.slice(-2).map(l => `<p class="news">${esc(l)}</p>`).join('');
   if (phase === 'over') return `<h1>${S.winner === 'town' ? 'The town wins' : 'The Mafia wins'}</h1>${news}
-    ${players.map(p => `<div>${esc(p.name)}: ${p.role}</div>`).join('')}
+    ${circle()}
     ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : ''}<button data-a="leave">Leave room</button>`;
   const prompt = !night ? 'Talk it out, then vote' : { mafia: 'Choose who to kill', doctor: 'Choose who to save', detective: 'Choose who to investigate', villager: 'Who do you suspect?' }[me.role];
-  const can = p => p.alive && !(night && me.role === 'mafia' && p.role === 'mafia') && !(night && me.role === 'doctor' && p.id === me.id && !S.settings.selfSave);
   const sel = me.pick || chosen;
-  const option = (id, text) => `<button data-pick="${id}" aria-pressed="${sel === id}" ${me.pick ? 'disabled' : ''}>${text}</button>`;
   return `<h1>${night ? 'Night' : 'Day'} ${S.round}</h1>${news}
   <button id="card">Hold to see your role</button>
-  ${me.alive ? `<h2>${prompt}</h2>${players.filter(can).map(p => option(p.id, esc(p.name))).join('')}${night ? '' : option('skip', 'Vote for nobody')}
-    <button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Choice locked' : 'Lock in choice'}</button>`
-    : '<h2>You are out. Watch quietly.</h2>'}
+  <h2>${me.alive ? prompt : 'You are out. Watch quietly.'}</h2>
+  ${circle(sel)}
+  ${me.alive ? `${night ? '' : `<button data-pick="skip" aria-pressed="${sel === 'skip'}" ${me.pick ? 'disabled' : ''}>Vote for nobody</button>`}
+    <button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Choice locked' : 'Lock in choice'}</button>` : ''}
   <p>${night ? `Waiting on ${S.waiting} player(s).` : 'Still to vote: ' + S.waiting.map(esc).join(', ')}</p>
-  <p>Eliminated: ${players.filter(p => !p.alive).map(p => esc(p.name) + (p.role ? ` (${p.role})` : '')).join(', ') || 'nobody yet'}</p>
   ${me.host ? '<button data-a="force">End this phase now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
 }
 function secret() {
