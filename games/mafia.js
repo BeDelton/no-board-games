@@ -4,8 +4,8 @@ const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 const pick = a => a[randomInt(a.length)];
 const alive = g => g.players.filter(p => p.alive);
 
-export const defaults = () => ({ mafia: 1, detective: true, doctor: true, selfSave: true, reveal: true });
-export const clean = s => ({ mafia: Math.min(5, Math.max(1, Number(s.mafia) || 1)), detective: !!s.detective, doctor: !!s.doctor, selfSave: !!s.selfSave, reveal: !!s.reveal });
+export const defaults = () => ({ mafia: 1, detective: true, doctor: true, selfSave: true, reveal: true, tutorial: true });
+export const clean = s => ({ mafia: Math.min(5, Math.max(1, Number(s.mafia) || 1)), detective: !!s.detective, doctor: !!s.doctor, selfSave: !!s.selfSave, reveal: !!s.reveal, tutorial: !!s.tutorial });
 
 // Most-picked id. Ties: random (night) or nobody (day vote).
 function tally(ids, randomTie) {
