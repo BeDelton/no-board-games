@@ -56,3 +56,7 @@ button.seat{position:absolute;transform:translate(-50%,-50%);width:4.5rem;margin
 @keyframes sweep{from{transform:rotate(15deg)}60%{transform:rotate(calc(var(--to) - 12deg))}to{transform:rotate(var(--to))}}
 @keyframes pop{from{opacity:0;transform:scale(.6)}}
 @media (prefers-reduced-motion:reduce){.tn,.tt,.tbubble{animation-duration:.01s;animation-delay:0s}}
+
+.tbox{display:grid;place-items:center;width:14rem;height:6rem;border:2px solid var(--accent);border-radius:.5rem;background:var(--panel);font-size:1.2rem;text-align:center;white-space:pre-line}
+.tbox span{grid-area:1/1;animation:hide .6s 1.2s both}.tbox span+span{animation:show .6s 1.2s both}
+@keyframes hide{to{opacity:0}}@keyframes show{from{opacity:0}}
