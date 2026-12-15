@@ -57,9 +57,11 @@ document.addEventListener('keyup', e => { if (e.target.id === 'card') e.target.t
 
 // Short how-to-play shown on every phone when a game starts.
 const SCENES = [
-  ['deal', 'Everyone gets a secret role. Hold the card to peek at yours.'],
-  ['dark', 'At night, everyone taps a dot and locks in, so nobody stands out. The Mafia choose a victim.'],
-  ['vote', 'By day, talk it out and vote someone off.'],
+  ['deal', 'Everyone gets a secret role: Villager, Mafia, and maybe a Detective or Doctor. Hold the card to peek at yours.'],
+  ['dark', 'Each night the Mafia, who know each other, secretly choose someone to kill. Villagers have no power at night.'],
+  ['dark', 'The Doctor picks someone to save, and if the Mafia chose them, they live. The Detective checks if someone is Mafia and sees the answer privately.'],
+  ['dark', 'Everyone taps a dot every night, even if their role does nothing, so nobody can tell who is acting.'],
+  ['vote', 'In the morning you see who was killed. Talk it out, then everyone votes. The player with the most votes is out. A tie means nobody is out.'],
   ['win', 'The villagers win by removing all the Mafia. The Mafia win when they equal everyone else.']
 ];
 // Vote count, elimination and night death scenes.
