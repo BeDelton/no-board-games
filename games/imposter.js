@@ -10,7 +10,7 @@ const WORDS = {
   objects: 'Umbrella:Forecast,Mirror:Copy,Candle:Wax,Ladder:Climb,Backpack:Straps,Clock:Hands,Scissors:Pair,Pillow:Soft,Key:Turn,Camera:Memory,Toothbrush:Morning,Balloon:Party',
   activities: 'Camping:Tent,Bowling:Lane,Fishing:Patience,Painting:Color,Karaoke:Microphone,Skiing:Cold,Gardening:Dirt,Surfing:Balance,Baking:Oven,Chess:Quiet,Dancing:Rhythm,Hiking:Boots'
 };
-const FLAGS = [...Object.keys(WORDS), 'hint', 'starter', 'order', 'online'];
+const FLAGS = [...Object.keys(WORDS), 'hint', 'starter', 'order', 'online', 'tutorial'];
 
 export const defaults = () => ({ imposters: 1, ...Object.fromEntries(FLAGS.map(k => [k, k !== 'order' && k !== 'online'])) });
 export const clean = s => ({ imposters: Math.min(5, Math.max(1, Math.floor(Number(s.imposters)) || 1)), ...Object.fromEntries(FLAGS.map(k => [k, !!s[k]])) });
