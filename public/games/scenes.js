@@ -52,3 +52,23 @@ function winScene({ won, cls, title }) {
   });
   later(8000, endCut);
 }
+
+// Slides of [visual, text]. A visual is a scene class name, or HTML starting with "<".
+let timer;
+function endTutorial() { clearTimeout(timer); document.querySelector('.tutorial')?.remove(); }
+function tutorial(scenes, done) {
+  const el = document.createElement('div');
+  el.className = 'tutorial';
+  const finish = () => { endTutorial(); done(); };
+  const show = i => {
+    if (i === scenes.length) return finish();
+    const [kind, text] = scenes[i];
+    const art = kind.startsWith('<') ? kind : `<div class="scene ${kind}" aria-hidden="true">${'<b></b>'.repeat(5)}</div>`;
+    el.innerHTML = `${art}<p role="status">${text}</p><small>${i + 1} of ${scenes.length}</small><button>Skip</button>`;
+    el.querySelector('button').onclick = () => { clearTimeout(timer); show(i + 1); };
+    // Longer text stays up longer.
+    timer = setTimeout(() => show(i + 1), 1500 + text.split(' ').length * 400);
+  };
+  document.body.append(el);
+  show(0);
+}
