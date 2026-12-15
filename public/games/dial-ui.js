@@ -8,14 +8,15 @@ function wedge(from, to, color) {
   const a = Math.max(0, from), b = Math.min(100, to);
   return b > a ? `<path d="M100 100L${xy(a, 86)}A86 86 0 0 1 ${xy(b, 86)}Z" fill="${color}"/>` : '';
 }
+const BANDS = [[-11.5, -7, '#b39ddb', 2], [7, 11.5, '#b39ddb', 2], [-7, -2.5, '#4db6ac', 3], [2.5, 7, '#4db6ac', 3], [-2.5, 2.5, '#ffb74d', 4]];
+function bandsAt(target) {
+  return BANDS.map(([a, b, c, n]) => {
+    const mid = target + (a + b) / 2, [x, y] = xy(mid, 79);
+    return wedge(target + a, target + b, c) + (mid >= 0 && mid <= 100 ? `<circle cx="${x}" cy="${y}" r="4.4" fill="#1d2540"/><text x="${x}" y="${y + 2.2}" font-size="6.2" font-weight="700" text-anchor="middle" fill="#fff">${n}</text>` : '');
+  }).join('');
+}
 function dial(target, needles = [], live = false) {
-  let bands = '';
-  if (target != null) {
-    bands = [[-15, -9, '#b39ddb', 2], [9, 15, '#b39ddb', 2], [-9, -3, '#4db6ac', 3], [3, 9, '#4db6ac', 3], [-3, 3, '#ffb74d', 4]].map(([a, b, c, n]) => {
-      const mid = target + (a + b) / 2, [x, y] = xy(mid, 72);
-      return wedge(target + a, target + b, c) + (mid >= 0 && mid <= 100 ? `<text x="${x}" y="${y}" font-size="7" text-anchor="middle" fill="#1d2540">${n}</text>` : '');
-    }).join('');
-  }
+  const bands = target != null ? bandsAt(target) : '';
   const bars = needles.map(([k, v, label], i) => {
     if (cur[k] === undefined) cur[k] = v;
     const r = [72, 56, 40][i % 3], w = label ? label.length * 3.6 + 8 : 0;
@@ -38,16 +39,16 @@ function glide() {
   });
   requestAnimationFrame(glide);
 }
+const zones = () => ['Poor', 'Okay', 'Good', 'Amazing'].map((t, i) => {
+  const [x, y] = xy(i * 25 + 12.5, i === 3 ? 90 : 96);
+  return `${wedge(i * 25, i * 25 + 25, ['#e57373', '#ffb74d', '#4db6ac', '#b39ddb'][i])}<text x="${x}" y="${y}" font-size="7.5" text-anchor="middle" fill="var(--ink)">${t}</text>`;
+}).join('');
 // Final gauge: the needle sweeps across Poor to Amazing.
 function gauge() {
   const solo = S.settings.solo;
   const who = solo ? S.players.map(p => ['end' + p.id, p.max ? p.score / p.max * 100 : 0, p.name]) : [['endteam', S.max ? S.team / S.max * 100 : 0, '']];
   who.forEach(([k]) => { cur[k] = 0; });
-  const zones = ['Poor', 'Okay', 'Good', 'Amazing'].map((t, i) => {
-    const [x, y] = xy(i * 25 + 12.5, 101);
-    return `${wedge(i * 25, i * 25 + 25, ['#e57373', '#ffb74d', '#4db6ac', '#b39ddb'][i])}<text x="${x}" y="${y}" font-size="8" text-anchor="middle" fill="var(--ink)">${t}</text>`;
-  }).join('');
-  const svg = dial(null, who).replace(/<path d="M14 100[^>]*>/, m => m + zones);
+  const svg = dial(null, who).replace(/<path d="M14 100[^>]*>/, m => m + zones());
   const list = solo ? [...S.players].sort((a, b) => b.score / b.max - a.score / a.max).map(p => `<div>${esc(p.name)}: ${p.score} of ${p.max}</div>`).join('') : `<h2>${S.team} of ${S.max} points</h2>`;
   const el = overlay('win', `<h1>How did you do?</h1><div style="width:min(22rem,90vw);margin:1rem 0">${svg}</div>${list}<button>Continue</button>`);
   el.querySelector('button').onclick = endCut;
@@ -56,7 +57,7 @@ const ends = b => `<div style="display:flex;justify-content:space-between;gap:1r
 const clock = () => { const s = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 function rules(s, off) {
-  return `<label>Dial<select data-s="solo" ${off}><option value="0">Shared dial</option><option value="1" ${s.solo ? 'selected' : ''}>Solo dials</option></select></label>`;
+  return `<label>Show tutorial<input type="checkbox" data-s="tutorial" ${s.tutorial ? 'checked' : ''} ${off}></label><label>Dial<select data-s="solo" ${off}><option value="0">Shared dial</option><option value="1" ${s.solo ? 'selected' : ''}>Solo dials</option></select></label>`;
 }
 
 function play() {
@@ -94,19 +95,35 @@ function play() {
       if (me.host) body += '<button data-a="tally">Reveal now</button>';
     }
   } else {
-    body = settings.solo
-      ? `<h2>Final scores</h2>` + [...players].sort((a, b) => b.score - a.score).map(p => `<div>${esc(p.name)}: ${p.score}</div>`).join('')
-      : `<h2>Team score: ${S.team} of ${S.max}</h2>`;
+    body = '<h2>Game over</h2>';
     if (me.host) body += '<button class="go" data-a="lobby">Play again</button>';
   }
   return `<h1>Dead Center</h1>${body}<button data-a="leave">Leave game</button>`;
 }
 
+// Tutorial art: a small animated dial.
+const tutDial = (inner, extra = '') => `<div style="position:relative">
+  <svg viewBox="0 0 200 110" style="width:16rem;overflow:visible" aria-hidden="true"><path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--panel)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#f3efe6"/>${inner}<circle cx="100" cy="100" r="10" fill="#d32f45"/></svg>${extra}</div>`;
+const sweep = (deg, delay = 0) => `<line class="tn" style="--to:${deg}deg;animation-delay:${delay}s" x1="100" y1="100" x2="34" y2="100" stroke="#d32f45" stroke-width="3" stroke-linecap="round"/>`;
+const tag = (deg, text, r = 64) => { const p = xy(deg / 1.8, r), w = text.length * 3.8 + 9; return `<g transform="translate(${p})"><g class="tt"><rect x="${-w / 2}" y="-6" width="${w}" height="12" rx="6" fill="#1d2540" stroke="#ffb74d"/><text y="2.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff">${text}</text></g></g>`; };
+const bubble = t => `<div class="tbubble">${t}</div>`;
+const WRITE = [tutDial(bandsAt(50), bubble('“Cozy”')), 'Everyone writes a hint for each of their boards. Aim your words at the middle of the colors.'];
+const SHARED = [WRITE,
+  [tutDial(sweep(90)), 'Everyone guesses together on one dial. Drag the red needle toward the hint, then lock it in.'],
+  [tutDial(bandsAt(50) + sweep(88), bubble('+4')), 'Closer to the middle scores more: 2, 3 or 4 points.'],
+  [tutDial(zones() + sweep(144)), 'All points go to one team score. Can you reach Amazing?']];
+const SOLO = [WRITE,
+  [tutDial(sweep(70) + sweep(112, .3) + tag(70, 'Ann', 56) + tag(112, 'Ben', 44)), 'Each guesser places their own needle. The writer watches them move.'],
+  [tutDial(bandsAt(50) + sweep(88) + sweep(110, .3) + tag(88, 'Ann +4', 60) + tag(110, 'Ben +2', 44)), 'Guessers score 2, 3 or 4. The writer gets 1 point for each guesser in the colors, and 2 for each in the 4.'],
+  [tutDial(zones() + sweep(130) + sweep(104, .3) + tag(130, 'Ann', 56) + tag(104, 'Ben', 44)), 'The most points wins. Aim for Amazing!']];
+
 function onTurn(phase) {
+  endTutorial();
   endCut();
   local = null; dragging = false;
   if (phase === 'write') Object.keys(drafts).forEach(k => delete drafts[k]);
   Object.keys(cur).forEach(k => delete cur[k]);
+  if (phase === 'write' && S.settings.tutorial) tutorial(S.settings.solo ? SOLO : SHARED, () => {});
   if (phase === 'over') gauge();
 }
 
