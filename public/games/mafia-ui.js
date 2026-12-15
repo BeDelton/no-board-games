@@ -2,7 +2,7 @@
 function rules(s, off) {
   const box = (k, t) => `<label>${t}<input type="checkbox" data-s="${k}" ${s[k] ? 'checked' : ''} ${off}></label>`;
   return `<label>Mafia members<input type="number" min="1" max="5" data-s="mafia" value="${s.mafia}" ${off}></label>
-  ${box('detective', 'Detective')}${box('doctor', 'Doctor')}${box('selfSave', 'Doctor can save themselves')}${box('reveal', 'Reveal roles on death')}`;
+  ${box('detective', 'Detective')}${box('doctor', 'Doctor')}${box('selfSave', 'Doctor can save themselves')}${box('reveal', 'Reveal roles on death')}${box('tutorial', 'Show tutorial')}`;
 }
 // Players sit around a table, with you at the bottom.
 function circle(sel) {
@@ -62,23 +62,6 @@ const SCENES = [
   ['vote', 'By day, talk it out and vote someone off.'],
   ['win', 'The villagers win by removing all the Mafia. The Mafia win when they equal everyone else.']
 ];
-let timer;
-function endTutorial() { clearTimeout(timer); document.querySelector('.tutorial')?.remove(); }
-function tutorial(done) {
-  const el = document.createElement('div');
-  el.className = 'tutorial';
-  const finish = () => { endTutorial(); done(); };
-  const show = i => {
-    if (i === SCENES.length) return finish();
-    const [kind, text] = SCENES[i];
-    el.innerHTML = `<div class="scene ${kind}" aria-hidden="true">${'<b></b>'.repeat(5)}</div><p role="status">${text}</p><small>${i + 1} of ${SCENES.length}</small><button>Skip</button>`;
-    el.querySelector('button').onclick = () => { clearTimeout(timer); show(i + 1); };
-    // Longer text stays up longer.
-    timer = setTimeout(() => show(i + 1), 1500 + text.split(' ').length * 400);
-  };
-  document.body.append(el);
-  show(0);
-}
 // Vote count, elimination and night death scenes.
 let seen = null;
 function death(done) {
@@ -94,7 +77,7 @@ function onTurn(phase) {
   const next = () => { if (phase === 'over') winScene({ won: p => (p.role === 'mafia') === mafiaWon, cls: mafiaWon ? 'red' : 'gold', title: mafiaWon ? 'The Mafia win' : 'The villagers win' }); else if (phase === 'night' || phase === 'day') sky(phase); };
   if (fresh && ev.type === 'vote') return voteScene(ev, { nobody: true, none: 'Nobody was voted out', role: ev.role && (ev.role === 'mafia' ? 'They were Mafia' : `They were the ${ev.role}`) }, next);
   if (fresh && ev.type === 'night' && ev.out === S.me.id) return death(next);
-  if (phase === 'night' && S.round === 1) tutorial(() => sky(phase));
+  if (phase === 'night' && S.round === 1 && S.settings.tutorial) tutorial(SCENES, () => sky(phase));
   else next();
 }
 
