@@ -3,15 +3,15 @@ const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 const PAIRS = 'Hot/Cold,Cheap/Expensive,Quiet/Loud,Boring/Exciting,Healthy/Unhealthy,Useless/Useful,Scary/Cute,Old/New,Soft/Hard,Underrated/Overrated,Casual/Fancy,Easy/Difficult,Common/Rare,Bad gift/Great gift,Slow/Fast,Smells bad/Smells great,Childish/Grown-up,Safe/Dangerous,Small talk/Deep talk,Snack/Meal,Weird/Normal,Forgettable/Memorable,Relaxing/Stressful,Villain/Hero'.split(',');
 const WRITE_MS = 5 * 60 * 1000;
 
-export const defaults = () => ({ solo: false });
-export const clean = s => ({ solo: !!Number(s.solo) });
+export const defaults = () => ({ solo: false, tutorial: true });
+export const clean = s => ({ solo: !!Number(s.solo), tutorial: !!s.tutorial });
 
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
 // Target and guesses run from 0 to 100. The 4 band always fits; 2 and 3 can run off an end.
-const points = (guess, target) => { const d = Math.abs(guess - target); return d <= 3 ? 4 : d <= 9 ? 3 : d <= 15 ? 2 : 0; };
+const points = (guess, target) => { const d = Math.abs(guess - target); return d <= 2.5 ? 4 : d <= 7 ? 3 : d <= 11.5 ? 2 : 0; };
 
 export function start(g) {
   if (g.players.length < 2) fail('You need at least 2 players.');
@@ -25,7 +25,7 @@ export function start(g) {
     }
     p.score = 0;
   });
-  Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, deadline: Date.now() + WRITE_MS, queue: [], team: 0 });
+  Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
 }
 
 function open(g) {
