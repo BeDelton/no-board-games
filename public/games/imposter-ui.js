@@ -5,7 +5,7 @@ let held = false, seen = null;
 function rules(s, off) {
   const box = (k, t) => `<label>${t}<input type="checkbox" data-s="${k}" ${s[k] ? 'checked' : ''} ${off}></label>`;
   return `<label>Imposters<input type="number" min="1" max="5" data-s="imposters" value="${s.imposters}" ${off}></label>
-  ${box('hint', 'Give imposters a hint')}${box('starter', 'Random starter')}${box('order', 'Random order')}${box('online', 'Online voting')}
+  ${box('hint', 'Give imposters a hint')}${box('starter', 'Random starter')}${box('order', 'Random order')}${box('online', 'Online voting')}${box('tutorial', 'Show tutorial')}
   <h2>Word categories</h2>${box('food', 'Food')}${box('animals', 'Animals')}${box('places', 'Places')}${box('objects', 'Objects')}${box('activities', 'Activities')}`;
 }
 
@@ -37,8 +37,23 @@ function ballot() {
   ${me.host ? '<button data-a="tally">Count votes now (if someone is away)</button>' : ''}`;
 }
 
+// Tutorial wording follows the rules the host chose.
+const box = (a, b) => `<div class="tbox"><span>${a}</span><span style="color:${b.includes('Imposter') ? '#ff5c6c' : 'inherit'}">${b}</span></div>`;
+function scenes() {
+  const s = S.settings;
+  const who = s.order ? 'The app shows a random speaking order.' : s.starter ? 'The app picks who starts.' : 'Decide who starts.';
+  return [
+    [box('Hold to reveal', 'Category: Food\nPizza'), 'Everyone gets the same secret word, except the imposter. Hold your box to peek, then let go. Everyone also sees the category.'],
+    [box('Hold to reveal', 'Category: Food\nImposter' + (s.hint ? '\nHint: Delivery' : '')), 'If you are the imposter, your box says Imposter instead of the word' + (s.hint ? ', plus a small hint about it' : '') + '. Nobody else can see yours.'],
+    ['deal', `Take turns giving a short clue about the word without saying it. ${who} The imposter has to bluff and blend in, and everyone else tries to spot who does not know the word.`],
+    s.online
+      ? ['vote', 'Then everyone votes on who the imposter is. Vote out a player who is not an imposter and the imposters win. Vote out every imposter and you win. A tie means a revote between the tied players.']
+      : ['vote', 'When you are ready, vote out loud. Then the host taps Reveal imposters to show the word and who the imposters were.']
+  ];
+}
 function onTurn() {
-  endCut();
+  endCut(); endTutorial();
+  if (!S.event && S.phase === 'play' && S.settings.tutorial) return tutorial(scenes(), () => {});
   const ev = S.event, fresh = ev && ev.id !== seen;
   seen = ev?.id || null;
   if (!fresh) return;
