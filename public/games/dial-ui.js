@@ -107,15 +107,20 @@ const tutDial = (inner, extra = '') => `<div style="position:relative">
 const sweep = (deg, delay = 0) => `<line class="tn" style="--to:${deg}deg;animation-delay:${delay}s" x1="100" y1="100" x2="34" y2="100" stroke="#d32f45" stroke-width="3" stroke-linecap="round"/>`;
 const tag = (deg, text, r = 64) => { const p = xy(deg / 1.8, r), w = text.length * 3.8 + 9; return `<g transform="translate(${p})"><g class="tt"><rect x="${-w / 2}" y="-6" width="${w}" height="12" rx="6" fill="#1d2540" stroke="#ffb74d"/><text y="2.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff">${text}</text></g></g>`; };
 const bubble = t => `<div class="tbubble">${t}</div>`;
-const WRITE = [tutDial(bandsAt(50), bubble('“Cozy”')), 'Everyone writes a hint for each of their boards. Aim your words at the middle of the colors.'];
-const SHARED = [WRITE,
-  [tutDial(sweep(90)), 'Everyone guesses together on one dial. Drag the red needle toward the hint, then lock it in.'],
-  [tutDial(bandsAt(50) + sweep(88), bubble('+4')), 'Closer to the middle scores more: 2, 3 or 4 points.'],
-  [tutDial(zones() + sweep(144)), 'All points go to one team score. Can you reach Amazing?']];
-const SOLO = [WRITE,
-  [tutDial(sweep(70) + sweep(112, .3) + tag(70, 'Ann', 56) + tag(112, 'Ben', 44)), 'Each guesser places their own needle. The writer watches them move.'],
-  [tutDial(bandsAt(50) + sweep(88) + sweep(110, .3) + tag(88, 'Ann +4', 60) + tag(110, 'Ben +2', 44)), 'Guessers score 2, 3 or 4. The writer gets 1 point for each guesser in the colors, and 2 for each in the 4.'],
-  [tutDial(zones() + sweep(130) + sweep(104, .3) + tag(130, 'Ann', 56) + tag(104, 'Ben', 44)), 'The most points wins. Aim for Amazing!']];
+const tends = (l, r) => `<div class="tbubble" style="bottom:-2.2rem;background:none;color:var(--ink);width:16rem;display:flex;justify-content:space-between;animation:none"><span>← ${l}</span><span>${r} →</span></div>`;
+const INTRO = [
+  [tutDial(bandsAt(50), tends('Hot', 'Cold')), 'Every board hides a target between two opposites, like Hot and Cold. Only the person who writes the hint can see where the target is.'],
+  [tutDial(bandsAt(50), bubble('“Cozy”') + tends('Hot', 'Cold')), 'You get 3 boards and 5 minutes. Write a short clue that points at the middle of the colors. For a spot between Hot and Cold, “Cozy” might work.']
+];
+const SCORING = 'Land in the middle for 4 points, the next bands for 3, the outer bands for 2. Miss the colors and you score 0.';
+const SHARED = [...INTRO,
+  [tutDial(sweep(90), tends('Hot', 'Cold')), 'Next, hints appear one at a time. Everyone except the writer guesses together on one dial. Talk it over, drag the red needle to where the clue points, then lock it in.'],
+  [tutDial(bandsAt(50) + sweep(88), bubble('+4') + tends('Hot', 'Cold')), SCORING],
+  [tutDial(zones() + sweep(144)), 'All the points go into one team score. At the end, see if your team reaches Amazing!']];
+const SOLO = [...INTRO,
+  [tutDial(sweep(70) + sweep(112, .3) + tag(70, 'Ann', 56) + tag(112, 'Ben', 44), tends('Hot', 'Cold')), 'Next, hints appear one at a time. Each guesser drags their own needle and locks it in. The writer can watch them move but stays quiet.'],
+  [tutDial(bandsAt(50) + sweep(88) + sweep(110, .3) + tag(88, 'Ann +4', 60) + tag(110, 'Ben +2', 44), tends('Hot', 'Cold')), SCORING + ' The writer earns 1 point for each guesser in the colors, and 2 for each in the 4.'],
+  [tutDial(zones() + sweep(130) + sweep(104, .3) + tag(130, 'Ann', 56) + tag(104, 'Ben', 44)), 'The needles on the final gauge show everyone\'s total. Most points wins!']];
 
 function onTurn(phase) {
   endTutorial();
