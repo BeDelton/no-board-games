@@ -3,14 +3,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3ead9">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <title>No Board Games</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='12' fill='%23d2461f' stroke='%2326201b' stroke-width='4'/%3E%3Ccircle cx='22' cy='22' r='5' fill='%23fff'/%3E%3Ccircle cx='42' cy='42' r='5' fill='%23fff'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3ead9;--panel:#fffaf0;--ink:#26201b;--accent:#d2461f;--blood:#b8232f;--sun:#f2c14e;--line:2px solid var(--ink);--slab:"Alfa Slab One",Georgia,serif;color-scheme:light}
 *{-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100dvh;background:repeating-conic-gradient(from 0deg at 50% -8%,#f3ead9 0 6deg,#efe4cc 6deg 12deg) fixed,var(--bg);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+html{background:var(--bg)}
+body::before{content:"";position:fixed;inset:-30vh 0;z-index:-1;background:repeating-conic-gradient(from 0deg at 50% 24vh,#f3ead9 0 6deg,#efe4cc 6deg 12deg)}
 main{max-width:30rem;margin:auto;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1.5rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
 h1,h2{font-family:var(--slab);font-weight:400;line-height:1.1;margin:1.1rem 0 .6rem}h1{font-size:2.2rem}h2{font-size:1.25rem}
 p{margin:.5rem 0}
