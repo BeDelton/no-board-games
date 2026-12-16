@@ -1,20 +1,50 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3ead9">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>No Board Games</title>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&family=Limelight&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='12' fill='%23d2461f' stroke='%2326201b' stroke-width='4'/%3E%3Ccircle cx='22' cy='22' r='5' fill='%23fff'/%3E%3Ccircle cx='42' cy='42' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#191733;--panel:#26234a;--ink:#eeeaff;--accent:#f2c14e;--blood:#c8385a}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,sans-serif}
-main{max-width:30rem;margin:auto;padding:1.25rem}
-h1,h2{font-family:Limelight,serif;font-weight:400;line-height:1.15}h1{font-size:2.6rem}
-button,input,select{font:inherit;box-sizing:border-box;width:100%;padding:.75rem;margin:.3rem 0;border-radius:.5rem;border:2px solid transparent;background:var(--panel);color:var(--ink)}
-button{cursor:pointer;text-align:left}button.go{background:var(--accent);color:var(--bg);font-weight:700;text-align:center}
-button[aria-pressed=true]{border-color:var(--accent)}button:disabled{opacity:.55;cursor:default}
-label{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:.5rem 0}label input{width:5rem}label input[type=checkbox]{width:1.4rem;height:1.4rem}
+:root{--bg:#f3ead9;--panel:#fffaf0;--ink:#26201b;--accent:#d2461f;--blood:#b8232f;--sun:#f2c14e;--line:2px solid var(--ink);--slab:"Alfa Slab One",Georgia,serif;color-scheme:light}
+*{-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;background:repeating-conic-gradient(from 0deg at 50% -8%,#f3ead9 0 6deg,#efe4cc 6deg 12deg) fixed,var(--bg);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+main{max-width:30rem;margin:auto;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1.5rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
+h1,h2{font-family:var(--slab);font-weight:400;line-height:1.1;margin:1.1rem 0 .6rem}h1{font-size:2.2rem}h2{font-size:1.25rem}
+p{margin:.5rem 0}
+button,input,select{font:inherit;box-sizing:border-box;width:100%;min-height:3.25rem;padding:.7rem 1rem;margin:.35rem 0;border-radius:.9rem;border:var(--line);background-color:var(--panel);color:var(--ink)}
+button{cursor:pointer;text-align:left;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:not(.seat){box-shadow:0 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+button:not(.seat):active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+button.go{background:var(--accent);color:#fff;font-weight:700;text-align:center;font-size:1.1rem;position:sticky;bottom:max(.75rem,env(safe-area-inset-bottom));z-index:2}
+button.go{margin-top:1rem}
+button[aria-pressed=true]:not(.seat){background:var(--sun)}
+button:disabled{opacity:.5;cursor:default}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+label{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:3rem;border-bottom:1px dashed #26201b50}
+label input[type=number]{width:4.5rem;min-height:2.5rem;margin:.3rem 0;text-align:center}
+label select{width:auto;min-height:2.5rem;margin:.3rem 0}
+select{appearance:none;-webkit-appearance:none;padding-right:2.6rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%2326201b' stroke-width='2.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1rem center}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:3.2rem;min-height:0;height:1.9rem;padding:0;margin:0;border-radius:1rem;background:#d8cbb4;position:relative;transition:background .15s}
+input[type=checkbox]::after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.3rem;height:1.3rem;border-radius:50%;background:var(--ink);transition:transform .15s}
+input[type=checkbox]:checked{background:var(--accent)}input[type=checkbox]:checked::after{transform:translateX(1.3rem);background:#fff}
+input:disabled,select:disabled{opacity:.55}
+.card{background:var(--panel);border:var(--line);border-radius:1rem;padding:.3rem 1rem;box-shadow:0 4px 0 var(--ink)}.card label{background:none;border-bottom:1px dashed #26201b50}.card label:last-child{border:0}
+.field{display:block;border:0;font-weight:700;margin-top:.6rem}.field input{font-weight:400;margin-top:.2rem}
+#code{font:1.6rem var(--slab);letter-spacing:.35em;text-align:center;text-transform:uppercase}
+.logo{display:flex;align-items:center;gap:.9rem;margin:2rem 0 .8rem;font:2.3rem/.95 var(--slab)}
+.logo b{font-weight:400;background:var(--accent);color:#fff;padding:.55rem .75rem;border:var(--line);border-radius:.9rem;transform:rotate(-6deg);box-shadow:0 4px 0 var(--ink)}
+.eyebrow{margin:1.2rem 0 .4rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:.8rem}
+.code{display:flex;gap:.5rem;margin-bottom:1rem}.code b{flex:1;text-align:center;font:2.4rem/1.3 var(--slab);background:var(--panel);border:var(--line);border-radius:.8rem;box-shadow:0 4px 0 var(--ink)}
+.code b:nth-child(odd){transform:rotate(-2deg)}.code b:nth-child(even){transform:rotate(2deg)}
+.roster{list-style:none;margin:0;padding:0}.roster li{display:flex;align-items:center;gap:.75rem;min-height:3.4rem;border-bottom:1px dashed #26201b50}
+.roster .who{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;border:var(--line);display:grid;place-items:center;font:1.1rem var(--slab)}
+.roster .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.roster small{font-weight:700;letter-spacing:.1em;font-size:.7rem}
+.roster button{width:auto;min-height:2.4rem;margin:0;padding:.2rem .8rem;font-size:.9rem}
+.blurb,.wait{opacity:.85;margin:.3rem 0 .8rem}
 #err{color:var(--blood);font-weight:700;min-height:1.5em}
-.row{display:flex;justify-content:space-between;align-items:center;min-height:3rem}.row button{width:auto;padding:.4rem .9rem}
 </style>
 <link rel="stylesheet" href="/games/mafia.css">
 <main><div id="app"></div><p id="err" role="alert"></p></main>
@@ -48,19 +78,21 @@ function leave() { history.replaceState(null, '', '/'); session = S = null; last
 
 function home() {
   const code = esc(new URLSearchParams(location.search).get('room') || '');
-  return `<h1>No Board Games</h1><p>Party games with no board, and nobody sits out.</p>
-  <input id="name" placeholder="Your name" maxlength="16">
-  <input id="code" placeholder="Room code" maxlength="4" value="${code}" style="text-transform:uppercase">
+  return `<div class="logo"><b>NO</b><span>Board<br>Games</span></div><p>Party games for your phones. Nobody sits out to run the game.</p>
+  <label class="field">Your name<input id="name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
+  <label class="field">Room code<input id="code" maxlength="4" value="${code}" placeholder="ABCD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
   <button class="go" data-a="join">Join room</button><button data-a="create" style="text-align:center">Create a new room</button>`;
 }
 function lobby() {
   const off = S.me.host ? '' : 'disabled';
-  return `<h1>${S.code}</h1><button data-a="share">Copy invite link</button>
-  <h2>${S.players.length} in the room</h2>${S.players.map(p => `<div class="row"><span>${esc(p.name)}${p.host ? ' (host)' : ''}</span>${S.me.host && !p.host ? `<button data-a="kick" data-id="${p.id}" aria-label="Kick ${esc(p.name)}">Kick</button>` : ''}</div>`).join('')}
+  const tint = i => ['#f08c6e', '#7cc4b3', '#f2c14e', '#9db4ea', '#d89ac3'][i % 5];
+  return `<p class="eyebrow">Room code</p><div class="code" aria-label="Room code ${S.code}">${[...S.code].map(c => `<b>${c}</b>`).join('')}</div>
+  <button data-a="share" style="text-align:center">Copy invite link</button>
+  <h2>In the room · ${S.players.length}</h2><ul class="roster">${S.players.map((p, i) => `<li><span class="who" style="background:${tint(i)}">${esc([...p.name][0].toUpperCase())}</span><span class="name">${esc(p.name)}</span>${p.host ? '<small>HOST</small>' : ''}${S.me.host && !p.host ? `<button data-a="kick" data-id="${p.id}" aria-label="Kick ${esc(p.name)}">Kick</button>` : ''}</li>`).join('')}</ul>
   <h2>Game</h2><select id="game" aria-label="Game" ${off}>${Object.entries(Games).map(([id, g]) => `<option value="${id}" ${id === S.game ? 'selected' : ''}>${g.name} · ${g.min}+ players</option>`).join('')}<option disabled>Hidden roles and policies (coming soon)</option></select>
-  <p>${esc(Games[S.game].blurb)}</p>
-  <h2>Rules</h2>${Games[S.game].rules(S.settings, off)}
-  ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p>Waiting for the host to start.</p>'}<button data-a="leave">Leave room</button>`;
+  <p class="blurb">${esc(Games[S.game].blurb)}</p>
+  <h2>Rules</h2><div class="card">${Games[S.game].rules(S.settings, off)}</div>
+  ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p class="wait">Waiting for the host to start…</p>'}<button data-a="leave">Leave room</button>`;
 }
 function render() {
   if (S && window.Games[S.game]?.busy?.()) return; // never redraw mid-drag
