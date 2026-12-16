@@ -15,8 +15,9 @@ function play() {
   const { me, players, pile, phase, level, levels, lives, maxLives } = S;
   const name = id => esc(players.find(p => p.id === id)?.name || 'Someone');
   if (phase === 'over') {
-    return `<h1>${S.won ? 'You made it!' : 'Out of lives'}</h1><h2>${S.won ? levels : level - 1} of ${levels} levels cleared</h2>
-    ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button data-a="leave">Leave game</button>`;
+    const next = S.canMore && me.host ? `<button class="go" data-a="more">Keep going to level ${level + 1}</button>` : '';
+    return `<h1>${S.won ? 'You made it!' : 'Out of lives'}</h1><h2>${S.won ? level : level - 1} ${S.bonus ? 'levels cleared in total' : `of ${levels} levels cleared`}</h2>${hearts(lives, maxLives)}
+    ${next}${me.host ? `<button ${next ? '' : 'class="go" '}data-a="lobby">Play again</button>` : `<p class="wait">${S.canMore ? 'The host can keep going or start over.' : 'Waiting for the host.'}</p>`}<button data-a="leave">Leave game</button>`;
   }
   const others = players.filter(p => p.id !== me.id).map(p => `<div class="cu-player">${esc(p.name)}<br>${p.count ? '<i></i>'.repeat(p.count) : 'done'}</div>`).join('');
   const top = pile[pile.length - 1];
@@ -24,7 +25,7 @@ function play() {
   const n = me.hand.length, step = Math.min(3.8, (21 - 3.6) / Math.max(1, n - 1));
   const up = chosen && me.hand.includes(Number(chosen)) ? chosen : null;
   const hand = me.hand.map((c, i) => `<button class="cu-card ${String(c) === up ? 'up' : ''}" style="margin-left:${i ? step - 3.6 : 0}rem;z-index:${i}" data-card="${c}" aria-pressed="${String(c) === up}" ${i ? 'disabled' : ''}>${c}</button>`).join('');
-  return `<h1>Level ${level} of ${levels}</h1>${hearts(lives, maxLives)}<div class="cu-players">${others}</div>
+  return `<h1>Level ${level}${S.bonus ? ' · bonus' : ` of ${levels}`}</h1>${hearts(lives, maxLives)}<div class="cu-players">${others}</div>
   <div class="cu-pile">${top ? stack + card(top.card, 'top') : '<div class="cu-card top cu-empty">Play cards here</div>'}</div>
   <p style="text-align:center">${top ? `${name(top.by)} played ${top.card}` : 'Nobody has played yet'}</p>
   ${n ? `<div class="cu-hand">${hand}</div><p style="text-align:center">${up ? 'Tap the raised card again to play it.' : 'Tap your lowest card to raise it, tap again to play. No talking.'}</p>` : '<p style="text-align:center"><b>Your cards are all played.</b> Wait for the others.</p>'}
@@ -80,5 +81,6 @@ setInterval(() => {
   if (S?.game === 'countup' && S.phase === 'play' && !document.hidden && Date.now() - polled > 900) { polled = Date.now(); api('state'); }
 }, 1000);
 
-return { name: "Count Em' Up", min: 2, blurb: 'Everyone holds secret number cards. Play them into the middle in ascending order without a word.', rules, play, onTurn };
+const art = `<svg viewBox="0 0 160 100" aria-hidden="true">${[[-16, 7, 36], [0, 23, 62], [16, 58, 88]].map(([r, n, x]) => `<g transform="rotate(${r} ${x + 20} 95)"><rect x="${x}" y="12" width="40" height="64" rx="6" fill="#fffaf0" stroke="#26201b" stroke-width="3"/><text x="${x + 20}" y="53" font-size="22" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">${n}</text></g>`).join('')}</svg>`;
+return { art, name: "Count Em' Up", min: 2, blurb: 'Everyone holds secret number cards. Play them into the middle in ascending order without a word.', rules, play, onTurn };
 })();
