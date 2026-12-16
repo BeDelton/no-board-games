@@ -83,5 +83,5 @@ function onTurn(phase) {
   else next();
 }
 
-return { name: 'Mafia', rules, play: game, onTurn };
+return { name: 'Mafia', min: 4, blurb: 'Hidden roles. The Mafia secretly kill at night and the town votes out suspects by day. The app runs the whole game.', rules, play: game, onTurn };
 })();
