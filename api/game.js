@@ -3,9 +3,10 @@ import { createClient } from 'redis';
 import * as mafia from '../games/mafia.js';
 import * as imposter from '../games/imposter.js';
 import * as dial from '../games/dial.js';
+import * as countup from '../games/countup.js';
 
 // Add each new game here.
-const GAMES = { mafia, imposter, dial };
+const GAMES = { mafia, imposter, dial, countup };
 const gameOf = g => GAMES[g.game] || mafia;
 const view = (g, me) => ({ code: g.code, game: g.game, ...gameOf(g).view(g, me) });
 
