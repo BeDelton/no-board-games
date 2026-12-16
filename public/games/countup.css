@@ -20,3 +20,4 @@ button.cu-card.up{transform:translateY(-1.4rem)}button.cu-card:disabled{opacity:
 @keyframes fly{from{opacity:0;transform:translateY(-2rem)}to{opacity:1}}
 @keyframes shake{20%,60%{transform:translateX(-.3rem);border-color:var(--blood)}40%,80%{transform:translateX(.3rem)}to{opacity:.15;border-color:var(--blood)}}
 @media (prefers-reduced-motion:reduce){.cu-pop,.cu-deal,.cu-lift,.cu-fly,.cu-hold{animation-duration:.01s;animation-delay:0s}}
+.cu-pile .top.cu-empty{font:700 .95rem/1.2 "Atkinson Hyperlegible",system-ui,sans-serif;padding:.5rem;text-align:center}
