@@ -20,6 +20,8 @@ button:not(.seat){box-shadow:0 3px 0 var(--ink);transition:transform .08s,box-sh
 button:not(.seat):active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
 button.go{background:var(--accent);color:#fff;font-weight:700;text-align:center;font-size:1.1rem;position:sticky;bottom:max(.75rem,env(safe-area-inset-bottom));z-index:2}
 button.go{margin:1rem -.5rem .35rem;width:calc(100% + 1rem)}
+button.go[data-a=join]{margin:1rem 0 .35rem;width:100%}
+button[data-a=leave]{margin-left:-.5rem;margin-right:-.5rem;width:calc(100% + 1rem)}
 button[aria-pressed=true]:not(.seat){background:var(--sun)}
 button:disabled{opacity:.5;cursor:default}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -78,7 +80,7 @@ function leave() { history.replaceState(null, '', '/'); session = S = null; last
 
 function home() {
   const code = esc(new URLSearchParams(location.search).get('room') || '');
-  return `<div class="logo"><b>NO</b><span>Board<br>Games</span></div><p>Party games on your phone.</p>
+  return `<div class="logo"><b>NO</b><span>Board<br>Games</span></div><p>Party games for your phones. Nobody sits out to run the game.</p>
   <label class="field">Your name<input id="name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
   <label class="field">Room code<input id="code" maxlength="4" value="${code}" placeholder="ABCD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
   <button class="go" data-a="join">Join room</button><button data-a="create" style="text-align:center">Create a new room</button>`;
