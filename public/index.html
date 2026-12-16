@@ -69,6 +69,27 @@ input:disabled,select:disabled{opacity:.55}
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// Built-in carousel artwork and copy keep the cards complete even when a game
+// definition does not provide its own `art` or `blurb` fields.
+const gameCardArt = id => {
+  const key = String(id).toLowerCase();
+  const art = {
+    mafia: `<svg viewBox="0 0 180 100" aria-hidden="true"><path d="M37 78V48c0-20 13-32 31-32s31 12 31 32v30" fill="#d2461f" stroke="#26201b" stroke-width="4"/><path d="M29 78h78v12H29z" fill="#f2c14e" stroke="#26201b" stroke-width="4"/><path d="M50 43h36M50 54h36" stroke="#26201b" stroke-width="5" stroke-linecap="round"/><path d="M119 25l30 30m0-30-30 30" stroke="#26201b" stroke-width="7" stroke-linecap="round"/><circle cx="134" cy="40" r="26" fill="none" stroke="#26201b" stroke-width="3"/></svg>`,
+    wavelength: `<svg viewBox="0 0 180 100" aria-hidden="true"><path d="M23 50h134" stroke="#26201b" stroke-width="5" stroke-linecap="round"/><path d="M35 39v22m110-22v22" stroke="#26201b" stroke-width="4"/><path d="M90 17l13 33-13 33-13-33z" fill="#f2c14e" stroke="#26201b" stroke-width="4"/><circle cx="90" cy="50" r="7" fill="#d2461f" stroke="#26201b" stroke-width="3"/><path d="M24 22h25M131 78h25" stroke="#d2461f" stroke-width="5" stroke-linecap="round"/></svg>`,
+    imposter: `<svg viewBox="0 0 180 100" aria-hidden="true"><path d="M28 31q17-19 34 0v36q-17 18-34 0z" fill="#f2c14e" stroke="#26201b" stroke-width="4"/><path d="M73 25q17-19 34 0v42q-17 18-34 0z" fill="#d2461f" stroke="#26201b" stroke-width="4"/><path d="M118 31q17-19 34 0v36q-17 18-34 0z" fill="#7cc4b3" stroke="#26201b" stroke-width="4"/><path d="M36 47h18m-9-9v18m37-9h18m-9-9v18m36-9h18m-9-9v18" stroke="#26201b" stroke-width="4" stroke-linecap="round"/><path d="M81 80l9 10 9-10" fill="none" stroke="#26201b" stroke-width="3"/></svg>`,
+    mind: `<svg viewBox="0 0 180 100" aria-hidden="true"><rect x="25" y="18" width="43" height="64" rx="7" fill="#fffaf0" stroke="#26201b" stroke-width="4" transform="rotate(-10 46 50)"/><rect x="69" y="13" width="43" height="69" rx="7" fill="#f2c14e" stroke="#26201b" stroke-width="4"/><rect x="113" y="18" width="43" height="64" rx="7" fill="#fffaf0" stroke="#26201b" stroke-width="4" transform="rotate(10 134 50)"/><g fill="#26201b" font-family="Georgia,serif" font-size="27" text-anchor="middle"><text x="46" y="58" transform="rotate(-10 46 50)">7</text><text x="90" y="58">24</text><text x="134" y="58" transform="rotate(10 134 50)">81</text></g></svg>`
+  };
+  const match = Object.keys(art).find(name => key.includes(name));
+  return art[match] || `<svg viewBox="0 0 180 100" aria-hidden="true"><rect x="48" y="12" width="84" height="76" rx="12" fill="#f2c14e" stroke="#26201b" stroke-width="4"/><path d="M68 38h44M68 53h44M68 68h28" stroke="#26201b" stroke-width="5" stroke-linecap="round"/></svg>`;
+};
+const gameCardBlurb = id => {
+  const key = String(id).toLowerCase();
+  if (key.includes('mafia')) return 'Find the hidden Mafia before they take over the town.';
+  if (key.includes('wavelength')) return 'Give a clue and get your team thinking on the same wavelength.';
+  if (key.includes('imposter')) return 'Spot the player who has a different secret word.';
+  if (key.includes('mind')) return 'Play numbered cards in order without saying a word.';
+  return 'Get everyone playing together. No board and no one sits out.';
+};
 // false for testing: every tab is a new player and a refresh forgets your seat. Set to true for real games.
 const REMEMBER_SESSION = false;
 const store = { get(){ if (!REMEMBER_SESSION) return null; try { return JSON.parse(localStorage.mafia || 'null'); } catch { return null; } }, set(v){ if (!REMEMBER_SESSION) return; try { localStorage.mafia = JSON.stringify(v); } catch {} } };
@@ -106,7 +127,7 @@ function lobby() {
   <div class="gamehead"><h2>Game</h2><span><button class="arrow" data-arrow="-1" aria-label="Previous game">&#8249;</button><button class="arrow" data-arrow="1" aria-label="Next game">&#8250;</button></span></div>
   <div class="deckwrap">
   <div class="deck" id="deck" role="listbox" aria-label="Games">${Object.entries(Games).map(([id, g]) => `<button class="gcard" role="option" data-game="${id}" aria-pressed="${id === S.game}" aria-selected="${id === S.game}">
-    <span class="gtop"><b>${esc(g.name)}</b><small>${g.min}+ players</small></span><span class="gart">${g.art}</span><span class="gtext">${esc(g.blurb)}</span></button>`).join('')}
+    <span class="gtop"><b>${esc(g.name)}</b><small>${g.min}+ players</small></span><span class="gart">${g.art || gameCardArt(id)}</span><span class="gtext">${esc(g.blurb || gameCardBlurb(id))}</span></button>`).join('')}
     <div class="gcard soon" aria-disabled="true"><span class="gtop"><b>Coming soon</b></span><span class="gart"><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="80" cy="50" r="34" fill="none" stroke="#26201b" stroke-width="3" stroke-dasharray="7 7"/><text x="80" y="66" font-size="44" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">?</text></svg></span><span class="gtext">Secret roles, hidden teams and sneaky votes.</span></div></div></div>
   <h2>Rules · ${esc(Games[S.game].name)}</h2><div class="card">${Games[S.game].rules(S.settings, off)}</div>
   ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p class="wait">Waiting for the host to start…</p>'}<button data-a="leave">Leave room</button>`;
