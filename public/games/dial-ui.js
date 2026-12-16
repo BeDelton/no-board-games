@@ -25,7 +25,7 @@ function dial(target, needles = [], live = false) {
       + (label ? `<g class="tag" data-k="${k}" data-r="${r}" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-6" width="${w}" height="12" rx="6" fill="#1d2540" stroke="#ffb74d"/><text y="2.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff">${esc(label)}</text></g>` : '');
   }).join('');
   return `<svg ${live ? 'id="dial"' : ''} viewBox="0 0 200 110" style="width:100%;touch-action:none;overflow:visible" role="img" aria-label="Dial">
-  <path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--panel)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#f3efe6"/>${bands}${bars}
+  <path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--ink)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#f3efe6"/>${bands}${bars}
   <circle cx="100" cy="100" r="10" fill="#d32f45"/></svg>`;
 }
 // Glide every needle and its name toward the latest position.
@@ -39,10 +39,15 @@ function glide() {
   });
   requestAnimationFrame(glide);
 }
-const zones = () => ['Poor', 'Okay', 'Good', 'Amazing'].map((t, i) => {
-  const [x, y] = xy(i * 25 + 12.5, i === 3 ? 90 : 96);
-  return `${wedge(i * 25, i * 25 + 25, ['#e57373', '#ffb74d', '#4db6ac', '#b39ddb'][i])}<text x="${x}" y="${y}" font-size="7.5" text-anchor="middle" fill="var(--ink)">${t}</text>`;
-}).join('');
+const zones = () => {
+  const names = ['Poor', 'Okay', 'Good', 'Amazing'];
+  const arcs = names.map((t, i) => wedge(i * 25, i * 25 + 25, ['#e57373', '#ffb74d', '#4db6ac', '#b39ddb'][i])).join('');
+  const tags = names.map((t, i) => {
+    const [x, y] = xy(i * 25 + 12.5, i === 3 ? 90 : 96), w = t.length * 3.9 + 9;
+    return `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-5.5" width="${w}" height="11" rx="5.5" fill="var(--panel)" stroke="var(--ink)"/><text y="2.2" font-size="6.5" font-weight="700" text-anchor="middle" fill="var(--ink)">${t}</text></g>`;
+  }).join('');
+  return arcs + tags;
+};
 // Final gauge: the needle sweeps across Poor to Amazing.
 function gauge() {
   const solo = S.settings.solo;
@@ -103,7 +108,7 @@ function play() {
 
 // Tutorial art: a small animated dial.
 const tutDial = (inner, extra = '') => `<div style="position:relative">
-  <svg viewBox="0 0 200 110" style="width:16rem;overflow:visible" aria-hidden="true"><path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--panel)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#f3efe6"/>${inner}<circle cx="100" cy="100" r="10" fill="#d32f45"/></svg>${extra}</div>`;
+  <svg viewBox="0 0 200 110" style="width:16rem;overflow:visible" aria-hidden="true"><path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--ink)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#f3efe6"/>${inner}<circle cx="100" cy="100" r="10" fill="#d32f45"/></svg>${extra}</div>`;
 const sweep = (deg, delay = 0) => `<line class="tn" style="--to:${deg}deg;animation-delay:${delay}s" x1="100" y1="100" x2="34" y2="100" stroke="#d32f45" stroke-width="3" stroke-linecap="round"/>`;
 const tag = (deg, text, r = 64) => { const p = xy(deg / 1.8, r), w = text.length * 3.8 + 9; return `<g transform="translate(${p})"><g class="tt"><rect x="${-w / 2}" y="-6" width="${w}" height="12" rx="6" fill="#1d2540" stroke="#ffb74d"/><text y="2.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff">${text}</text></g></g>`; };
 const bubble = t => `<div class="tbubble">${t}</div>`;
