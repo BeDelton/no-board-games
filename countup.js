@@ -1,0 +1,67 @@
+import { randomInt } from 'node:crypto';
+const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
+
+export const defaults = () => ({ lives: 0, levels: 3, tutorial: true });
+export const clean = s => ({
+  lives: Math.min(9, Math.max(0, Math.floor(Number(s.lives)) || 0)), // 0 = one per player, up to 4
+  levels: Math.min(12, Math.max(1, Math.floor(Number(s.levels)) || 1)),
+  tutorial: !!s.tutorial
+});
+
+function deal(g) {
+  const deck = Array.from({ length: 100 }, (_, i) => i + 1);
+  for (let i = deck.length - 1; i > 0; i--) { const j = randomInt(i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  g.players.forEach(p => { p.hand = deck.splice(0, g.level).sort((a, b) => a - b); });
+  g.pile = [];
+}
+
+export function start(g) {
+  const n = g.players.length;
+  if (n < 2) fail('You need at least 2 players.');
+  const lives = g.settings.lives || Math.min(n, 4);
+  Object.assign(g, {
+    phase: 'play', level: 1, levels: Math.min(g.settings.levels, Math.floor(100 / n)), lives, maxLives: lives,
+    round: (g.round || 0) + 1, event: null, won: null, log: []
+  });
+  deal(g);
+}
+
+export const actions = {
+  play(g, me, { card }) {
+    if (g.phase !== 'play') fail('The game is not running.');
+    if (card !== me.hand[0]) fail('That card is no longer your lowest.');
+    me.hand.shift();
+    g.pile.push({ card, by: me.id });
+    let event = null;
+    // Anyone still holding a lower card means the cards went out of order.
+    const holders = g.players.filter(p => p.hand.some(c => c < card));
+    if (holders.length) {
+      const lost = holders.map(p => ({ id: p.id, cards: p.hand.filter(c => c < card) }));
+      g.players.forEach(p => { p.hand = p.hand.filter(c => c > card); });
+      g.lives--;
+      g.round++;
+      event = { id: Date.now(), mistake: { by: me.id, card, lost, lives: g.lives } };
+      g.event = event;
+      if (g.lives <= 0) return Object.assign(g, { phase: 'over', won: false, round: g.round + 1 });
+    }
+    if (g.players.every(p => !p.hand.length)) {
+      if (g.level >= g.levels) return Object.assign(g, { phase: 'over', won: true, round: g.round + 1 });
+      g.level++;
+      deal(g);
+      g.round++;
+      g.event = { id: Date.now() + 1, ...(event || {}), level: g.level };
+    }
+  }
+};
+
+// Each player only receives their own hand, plus how many cards the others hold.
+export function view(g, me) {
+  const playing = g.phase !== 'lobby';
+  return {
+    phase: g.phase, round: g.round, settings: g.settings,
+    level: g.level, levels: g.levels, lives: g.lives, maxLives: g.maxLives, won: g.won, event: g.event || null,
+    pile: playing ? g.pile.slice(-8) : [], played: playing ? g.pile.length : 0,
+    me: { id: me.id, host: g.host === me.id, hand: playing ? me.hand || [] : [] },
+    players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, count: playing ? p.hand?.length || 0 : 0 }))
+  };
+}

@@ -1,0 +1,22 @@
+.cu-card{display:grid;place-items:center;flex:none;width:3.6rem;height:5.2rem;border:2px solid var(--ink);border-radius:.6rem;background:var(--panel);color:var(--ink);font:1.7rem var(--slab);box-shadow:0 3px 0 var(--ink)}
+button.cu-card{min-height:0;padding:0;margin:0;text-align:center;transition:transform .15s}
+button.cu-card.up{transform:translateY(-1.4rem)}button.cu-card:disabled{opacity:.6}
+.cu-card.back{background:repeating-linear-gradient(45deg,var(--accent) 0 6px,#f08c6e 6px 12px);color:transparent}
+.cu-card.lost{border-color:var(--blood);color:var(--blood);text-decoration:line-through}
+.cu-row{display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap}.cu-row.small .cu-card{width:1.8rem;height:2.6rem;border-radius:.3rem;box-shadow:none}
+.cu-hand{display:flex;justify-content:center;padding-top:1.8rem;margin:.5rem 0 1rem}
+.cu-hearts{display:flex;gap:.3rem;justify-content:center;margin:.3rem 0}
+.cu-players{display:flex;gap:.5rem;overflow-x:auto;padding:.2rem 0 .6rem}
+.cu-player{flex:none;min-width:5rem;border:var(--line);border-radius:.7rem;background:var(--panel);padding:.3rem .6rem;text-align:center;font-size:.9rem}
+.cu-player i{display:inline-block;width:.5rem;height:.7rem;margin:0 1px;border-radius:2px;background:var(--ink)}
+.cu-pile{position:relative;height:9rem;margin:.5rem 0}
+.cu-pile .cu-card{position:absolute;left:50%;top:.4rem;margin-left:-1.8rem}
+.cu-pile .top{width:5.2rem;height:7.4rem;margin-left:-2.6rem;font-size:2.4rem}
+.cu-empty{border:2px dashed var(--ink);background:none;box-shadow:none;font:.9rem "Atkinson Hyperlegible",sans-serif;text-align:center}
+.cu-vis{display:flex;flex-direction:column;align-items:center;gap:.8rem;min-height:9.5rem;justify-content:center}
+.cu-pop{animation:pop .5s both}.cu-deal{animation:deal .5s both}
+.cu-lift{animation:lift 3.6s both}.cu-fly{animation:fly 3s .6s both}.cu-hold{animation:shake 1.6s 1.4s both}
+@keyframes lift{25%,55%{transform:translateY(-1.2rem)}to{transform:translateY(-7rem) scale(.9)}}
+@keyframes fly{from{opacity:0;transform:translateY(-2rem)}to{opacity:1}}
+@keyframes shake{20%,60%{transform:translateX(-.3rem);border-color:var(--blood)}40%,80%{transform:translateX(.3rem)}to{opacity:.15;border-color:var(--blood)}}
+@media (prefers-reduced-motion:reduce){.cu-pop,.cu-deal,.cu-lift,.cu-fly,.cu-hold{animation-duration:.01s;animation-delay:0s}}

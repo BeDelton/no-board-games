@@ -1,0 +1,84 @@
+(window.Games ||= {}).countup = (() => {
+let seen = null, polled = 0;
+
+const heart = on => `<svg viewBox="0 0 24 22" width="26" height="24" aria-hidden="true"><path d="M12 21C5 15 1 11.500 1 7a5.500 5.500 0 0 1 11-1 5.500 5.500 0 0 1 11 1c0 4.500-4 8-11 14z" fill="${on ? 'var(--accent)' : 'none'}" stroke="var(--ink)" stroke-width="2"/></svg>`;
+const hearts = (n, max) => `<div class="cu-hearts" aria-label="${n} lives left">${Array.from({ length: max }, (_, i) => heart(i < n)).join('')}</div>`;
+const card = (n, cls = '', style = '') => `<div class="cu-card ${cls}" style="${style}">${cls.includes('back') ? '' : n}</div>`;
+
+function rules(s, off) {
+  const box = (k, t) => `<label>${t}<input type="checkbox" data-s="${k}" ${s[k] ? 'checked' : ''} ${off}></label>`;
+  return `<label>Lives<select data-s="lives" ${off}><option value="0">Automatic</option>${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${s.lives === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+  <label>Levels<input type="number" min="1" max="12" data-s="levels" value="${s.levels}" ${off}></label>${box('tutorial', 'Show tutorial')}`;
+}
+
+function play() {
+  const { me, players, pile, phase, level, levels, lives, maxLives } = S;
+  const name = id => esc(players.find(p => p.id === id)?.name || 'Someone');
+  if (phase === 'over') {
+    return `<h1>${S.won ? 'You made it!' : 'Out of lives'}</h1><h2>${S.won ? levels : level - 1} of ${levels} levels cleared</h2>
+    ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button data-a="leave">Leave game</button>`;
+  }
+  const others = players.filter(p => p.id !== me.id).map(p => `<div class="cu-player">${esc(p.name)}<br>${p.count ? '<i></i>'.repeat(p.count) : 'done'}</div>`).join('');
+  const top = pile[pile.length - 1];
+  const stack = pile.slice(0, -1).map((c, i, a) => card(c.card, '', `transform:translateX(${(i - a.length) * 1.1}rem) rotate(${(i - a.length) * 3}deg)`)).join('');
+  const n = me.hand.length, step = Math.min(3.8, (21 - 3.6) / Math.max(1, n - 1));
+  const up = chosen && me.hand.includes(Number(chosen)) ? chosen : null;
+  const hand = me.hand.map((c, i) => `<button class="cu-card ${String(c) === up ? 'up' : ''}" style="margin-left:${i ? step - 3.6 : 0}rem;z-index:${i}" data-card="${c}" aria-pressed="${String(c) === up}" ${i ? 'disabled' : ''}>${c}</button>`).join('');
+  return `<h1>Level ${level} of ${levels}</h1>${hearts(lives, maxLives)}<div class="cu-players">${others}</div>
+  <div class="cu-pile">${top ? stack + card(top.card, 'top') : '<div class="cu-card top cu-empty">Play cards here</div>'}</div>
+  <p style="text-align:center">${top ? `${name(top.by)} played ${top.card}` : 'Nobody has played yet'}</p>
+  ${n ? `<div class="cu-hand">${hand}</div><p style="text-align:center">${up ? 'Tap the raised card again to play it.' : 'Tap your lowest card to raise it, tap again to play. No talking.'}</p>` : '<p style="text-align:center"><b>Your cards are all played.</b> Wait for the others.</p>'}
+  <button data-a="leave">Leave game</button>`;
+}
+
+const SCENES = [
+  [`<div class="cu-vis"><div class="cu-row small">${[0, 1, 2].map(i => card('', 'back cu-deal', `animation-delay:${i * .15}s`)).join('')}</div><div class="cu-row">${[18, 44, 61].map((n, i) => card(n, 'cu-deal', `animation-delay:${.5 + i * .2}s`)).join('')}</div></div>`,
+    'Everyone is dealt secret cards numbered 1 to 100. You see only your own. Other players\' cards stay face down.'],
+  [`<div class="cu-vis"><div class="cu-row">${[7, 23, 58].map((n, i) => card(n, 'cu-pop', `animation-delay:${i * .9}s`)).join('')}</div></div>`,
+    'Together, play every card into the middle pile in ascending order. No talking, no showing cards, no hints about your numbers, and no turns.'],
+  [`<div class="cu-vis"><div style="width:12.1rem"><div class="cu-row" style="justify-content:flex-start">${card('', 'cu-empty')}</div></div><div class="cu-row">${[12, 30, 77].map((n, i) => card(n, i ? '' : 'cu-lift')).join('')}</div></div>`,
+    'Whoever thinks they hold the lowest remaining card plays it. Tap a card once to raise it, then tap it again to play it.'],
+  [`<div class="cu-vis">${hearts(2, 3)}<div class="cu-row">${card(52, 'cu-fly')}${card(25, 'cu-hold')}</div></div>`,
+    'If someone plays while another player still holds a lower card, the team loses a life and everyone discards their cards lower than the one played. Lose all your lives and it is over. Clear every level to win.']
+];
+
+function mistake(m, done) {
+  const name = id => esc(S.players.find(p => p.id === id)?.name || 'Someone');
+  const el = overlay('', `<h1>Out of order!</h1><p>${name(m.by)} played ${m.card}, but some players still held lower cards. Those cards are discarded.</p>
+    <div class="cu-row">${m.lost.map(l => `<div style="text-align:center">${name(l.id)}<div class="cu-row" style="margin-top:.3rem">${l.cards.map(c => card(c, 'lost')).join('')}</div></div>`).join('')}</div>
+    ${hearts(Math.max(0, m.lives), S.maxLives)}<button>Continue</button>`);
+  const go = () => { endCut(); done(); };
+  el.querySelector('button').onclick = go;
+  later(6000, go);
+}
+function levelCard(n) {
+  overlay('', `<h1>Level ${n}</h1><p>Look at your new cards.</p>`);
+  later(2200, endCut);
+}
+
+function onTurn(phase) {
+  endTutorial(); endCut();
+  const ev = S.event, fresh = ev && ev.id !== seen;
+  seen = ev?.id || null;
+  const after = () => {
+    if (phase === 'over' && S.won) winScene({ won: () => true, cls: 'gold', title: 'You made it!' });
+    else if (fresh && ev.level && phase === 'play') levelCard(ev.level);
+  };
+  if (fresh && ev.mistake) return mistake(ev.mistake, after);
+  if (fresh) return after();
+  if (!ev && phase === 'play' && S.level === 1 && S.settings.tutorial) tutorial(SCENES, () => {});
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-card]');
+  if (!b) return;
+  if (chosen === b.dataset.card) { chosen = null; api('play', { card: Number(b.dataset.card) }); }
+  else { chosen = b.dataset.card; render(); }
+});
+// Cards go down quickly, so check for new plays every second.
+setInterval(() => {
+  if (S?.game === 'countup' && S.phase === 'play' && !document.hidden && Date.now() - polled > 900) { polled = Date.now(); api('state'); }
+}, 1000);
+
+return { name: "Count Em' Up", min: 2, blurb: 'Everyone holds secret number cards. Play them into the middle in ascending order without a word.', rules, play, onTurn };
+})();
