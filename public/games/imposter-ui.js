@@ -75,5 +75,5 @@ document.addEventListener('keydown', e => { if (isKey(e)) set(e.target, true); }
 document.addEventListener('keyup', e => { if (e.target.id === 'word') set(e.target, false); });
 document.addEventListener('contextmenu', e => { if (e.target.closest?.('#word')) e.preventDefault(); });
 
-return { name: 'Imposter', rules, play, onTurn };
+return { name: 'Imposter', min: 3, blurb: 'Everyone knows a secret word except the imposter. Give clues and work out who is bluffing.', rules, play, onTurn };
 })();
