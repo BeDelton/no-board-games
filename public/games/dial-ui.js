@@ -183,5 +183,5 @@ setInterval(() => {
   if (Date.now() >= S.deadline && Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
 }, 500);
 
-return { name: 'Dead Center', rules, play, onTurn, busy: () => dragging };
+return { name: 'Dead Center', min: 2, blurb: 'Write clues that point to a hidden spot between two opposites, then guess where it is on the dial.', rules, play, onTurn, busy: () => dragging };
 })();
