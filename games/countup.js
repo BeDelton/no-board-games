@@ -21,12 +21,23 @@ export function start(g) {
   const lives = g.settings.lives || Math.min(n, 4);
   Object.assign(g, {
     phase: 'play', level: 1, levels: Math.min(g.settings.levels, Math.floor(100 / n)), lives, maxLives: lives,
-    round: (g.round || 0) + 1, event: null, won: null, log: []
+    round: (g.round || 0) + 1, event: null, won: null, bonus: false, log: []
   });
   deal(g);
 }
 
+const highest = g => Math.floor(100 / g.players.length);
+
 export const actions = {
+  // After winning, the host can keep going with one more level at a time. Lives carry over.
+  more(g, me) {
+    if (g.host !== me.id) fail('Only the host can do that.');
+    if (g.phase !== 'over' || !g.won) fail('You can only keep going after winning.');
+    if (g.level >= highest(g)) fail('That is the highest level the deck allows.');
+    Object.assign(g, { level: g.level + 1, levels: g.level + 1, bonus: true, phase: 'play', won: null, round: g.round + 1 });
+    deal(g);
+    g.event = { id: Date.now(), level: g.level };
+  },
   play(g, me, { card }) {
     if (g.phase !== 'play') fail('The game is not running.');
     if (card !== me.hand[0]) fail('That card is no longer your lowest.');
@@ -59,7 +70,7 @@ export function view(g, me) {
   const playing = g.phase !== 'lobby';
   return {
     phase: g.phase, round: g.round, settings: g.settings,
-    level: g.level, levels: g.levels, lives: g.lives, maxLives: g.maxLives, won: g.won, event: g.event || null,
+    level: g.level, levels: g.levels, bonus: !!g.bonus, canMore: g.phase === 'over' && !!g.won && g.level < highest(g), lives: g.lives, maxLives: g.maxLives, won: g.won, event: g.event || null,
     pile: playing ? g.pile.slice(-8) : [], played: playing ? g.pile.length : 0,
     me: { id: me.id, host: g.host === me.id, hand: playing ? me.hand || [] : [] },
     players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, count: playing ? p.hand?.length || 0 : 0 }))
