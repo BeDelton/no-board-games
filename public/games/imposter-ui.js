@@ -38,7 +38,7 @@ function ballot() {
 }
 
 // Tutorial wording follows the rules the host chose.
-const box = (a, b) => `<div class="tbox"><span>${a}</span><span style="color:${b.includes('Imposter') ? '#ff5c6c' : 'inherit'}">${b}</span></div>`;
+const box = (a, b) => `<div class="tbox"><span>${a}</span><span style="color:${b.includes('Imposter') ? 'var(--blood)' : 'inherit'}">${b}</span></div>`;
 function scenes() {
   const s = S.settings;
   const who = s.order ? 'The app shows a random speaking order.' : s.starter ? 'The app picks who starts.' : 'Decide who starts.';
@@ -65,7 +65,7 @@ function onTurn() {
 
 // Category on top for everyone, then the word or a red "Imposter".
 const secret = () => `Category: ${esc(S.category[0].toUpperCase() + S.category.slice(1))}\n` + (S.me.imposter
-  ? '<strong style="color:#ff5c6c">Imposter</strong>' + (S.me.hint ? '\nHint: ' + esc(S.me.hint) : '')
+  ? '<strong style="color:var(--blood)">Imposter</strong>' + (S.me.hint ? '\nHint: ' + esc(S.me.hint) : '')
   : `<strong>${esc(S.me.word)}</strong>`);
 const set = (el, open) => { held = open; if (el) el.innerHTML = open ? secret() : CLOSED; };
 const isKey = e => e.target.id === 'word' && (e.key === ' ' || e.key === 'Enter');
