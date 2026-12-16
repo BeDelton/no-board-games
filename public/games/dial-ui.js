@@ -21,12 +21,12 @@ function dial(target, needles = [], live = false) {
     if (cur[k] === undefined) cur[k] = v;
     const r = [72, 56, 40][i % 3], w = label ? label.length * 3.6 + 8 : 0;
     const [x, y] = xy(cur[k], r);
-    return `<g class="needle" data-k="${k}" data-v="${v}" transform="rotate(${cur[k] * 1.8} 100 100)"><line x1="100" y1="100" x2="34" y2="100" stroke="#d32f45" stroke-width="3" stroke-linecap="round"/></g>`
+    return `<g class="needle" data-k="${k}" data-v="${v}" transform="rotate(${cur[k] * 1.8} 100 100)"><line x1="100" y1="100" x2="34" y2="100" stroke="#fffaf0" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="100" x2="34" y2="100" stroke="#e8394d" stroke-width="3" stroke-linecap="round"/></g>`
       + (label ? `<g class="tag" data-k="${k}" data-r="${r}" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-6" width="${w}" height="12" rx="6" fill="#1d2540" stroke="#ffb74d"/><text y="2.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff">${esc(label)}</text></g>` : '');
   }).join('');
   return `<svg ${live ? 'id="dial"' : ''} viewBox="0 0 200 110" style="width:100%;touch-action:none;overflow:visible" role="img" aria-label="Dial">
-  <path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--ink)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#f3efe6"/>${bands}${bars}
-  <circle cx="100" cy="100" r="10" fill="#d32f45"/></svg>`;
+  <path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--ink)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#4a3d34"/>${bands}${bars}
+  <circle cx="100" cy="100" r="10" fill="#e8394d" stroke="#fffaf0" stroke-width="2.5"/></svg>`;
 }
 // Glide every needle and its name toward the latest position.
 function glide() {
@@ -108,8 +108,8 @@ function play() {
 
 // Tutorial art: a small animated dial.
 const tutDial = (inner, extra = '') => `<div style="position:relative">
-  <svg viewBox="0 0 200 110" style="width:16rem;overflow:visible" aria-hidden="true"><path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--ink)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#f3efe6"/>${inner}<circle cx="100" cy="100" r="10" fill="#d32f45"/></svg>${extra}</div>`;
-const sweep = (deg, delay = 0) => `<line class="tn" style="--to:${deg}deg;animation-delay:${delay}s" x1="100" y1="100" x2="34" y2="100" stroke="#d32f45" stroke-width="3" stroke-linecap="round"/>`;
+  <svg viewBox="0 0 200 110" style="width:16rem;overflow:visible" aria-hidden="true"><path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--ink)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#4a3d34"/>${inner}<circle cx="100" cy="100" r="10" fill="#e8394d" stroke="#fffaf0" stroke-width="2.5"/></svg>${extra}</div>`;
+const sweep = (deg, delay = 0) => `<g class="tn" style="--to:${deg}deg;animation-delay:${delay}s"><line x1="100" y1="100" x2="34" y2="100" stroke="#fffaf0" stroke-width="6" stroke-linecap="round"/><line x1="100" y1="100" x2="34" y2="100" stroke="#e8394d" stroke-width="3" stroke-linecap="round"/></g>`;
 const tag = (deg, text, r = 64) => { const p = xy(deg / 1.8, r), w = text.length * 3.8 + 9; return `<g transform="translate(${p})"><g class="tt"><rect x="${-w / 2}" y="-6" width="${w}" height="12" rx="6" fill="#1d2540" stroke="#ffb74d"/><text y="2.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff">${text}</text></g></g>`; };
 const bubble = t => `<div class="tbubble">${t}</div>`;
 const tends = (l, r) => `<div style="display:flex;justify-content:space-between;width:16rem;font-weight:700;margin-top:.3rem"><span>← ${l}</span><span>${r} →</span></div>`;
