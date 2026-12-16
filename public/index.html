@@ -78,7 +78,7 @@ function leave() { history.replaceState(null, '', '/'); session = S = null; last
 
 function home() {
   const code = esc(new URLSearchParams(location.search).get('room') || '');
-  return `<div class="logo"><b>NO</b><span>Board<br>Games</span></div><p>Party games for your phones. Nobody sits out to run the game.</p>
+  return `<div class="logo"><b>NO</b><span>Board<br>Games</span></div><p>Party games on your phone.</p>
   <label class="field">Your name<input id="name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
   <label class="field">Room code<input id="code" maxlength="4" value="${code}" placeholder="ABCD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
   <button class="go" data-a="join">Join room</button><button data-a="create" style="text-align:center">Create a new room</button>`;
