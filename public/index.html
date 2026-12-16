@@ -46,6 +46,15 @@ input:disabled,select:disabled{opacity:.55}
 .roster .who{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;border:var(--line);display:grid;place-items:center;font:1.1rem var(--slab)}
 .roster .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.roster small{font-weight:700;letter-spacing:.1em;font-size:.7rem}
 .roster button{width:auto;min-height:2.4rem;margin:0;padding:.2rem .8rem;font-size:.9rem}
+.deckwrap{position:relative;margin:0 -1rem}
+.deck{position:relative;display:flex;gap:.9rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:.3rem 1rem 1rem;scrollbar-width:none;-webkit-overflow-scrolling:touch}.deck::-webkit-scrollbar{display:none}
+.gcard{flex:0 0 76%;scroll-snap-align:center;display:flex;flex-direction:column;gap:.5rem;min-height:0;width:auto;margin:0;padding:.9rem;border-radius:1.1rem;text-align:left;font-size:1rem}
+.gcard.soon{border:2px dashed var(--ink);background:none;box-shadow:none;opacity:.75;cursor:default}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}.gtop b{font:1.3rem/1.1 var(--slab)}.gtop small{font-size:.75rem;font-weight:700;white-space:nowrap}
+.gart{display:grid;place-items:center;height:6.5rem}.gart svg{height:100%;width:auto;max-width:100%}
+.gtext{font-size:.8rem;line-height:1.35}
+.gamehead{display:flex;justify-content:space-between;align-items:center}.gamehead span{display:flex;gap:.5rem}
+.arrow{width:2.6rem;height:2.6rem;min-height:0;margin:0;padding:0;border-radius:50%;text-align:center;font:1.8rem/1 var(--slab);display:grid;place-items:center}
 .blurb,.wait{opacity:.85;margin:.3rem 0 .8rem}
 #err{color:var(--blood);font-weight:700;min-height:1.5em}
 </style>
@@ -63,7 +72,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // false for testing: every tab is a new player and a refresh forgets your seat. Set to true for real games.
 const REMEMBER_SESSION = false;
 const store = { get(){ if (!REMEMBER_SESSION) return null; try { return JSON.parse(localStorage.mafia || 'null'); } catch { return null; } }, set(v){ if (!REMEMBER_SESSION) return; try { localStorage.mafia = JSON.stringify(v); } catch {} } };
-let session = store.get(), S = null, chosen = null, last = '', turn = '', seq = 0;
+let shownGame = null, session = store.get(), S = null, chosen = null, last = '', turn = '', seq = 0;
 
 async function api(action, data = {}) {
   const mine = ++seq;
@@ -94,9 +103,12 @@ function lobby() {
   return `<p class="eyebrow">Room code</p><div class="code" aria-label="Room code ${S.code}">${[...S.code].map(c => `<b>${c}</b>`).join('')}</div>
   <button data-a="share" style="text-align:center">Copy invite link</button>
   <h2>In the room · ${S.players.length}</h2><ul class="roster">${S.players.map((p, i) => `<li><span class="who" style="background:${tint(i)}">${esc([...p.name][0].toUpperCase())}</span><span class="name">${esc(p.name)}</span>${p.host ? '<small>HOST</small>' : ''}${S.me.host && !p.host ? `<button data-a="kick" data-id="${p.id}" aria-label="Kick ${esc(p.name)}">Kick</button>` : ''}</li>`).join('')}</ul>
-  <h2>Game</h2><select id="game" aria-label="Game" ${off}>${Object.entries(Games).map(([id, g]) => `<option value="${id}" ${id === S.game ? 'selected' : ''}>${g.name} · ${g.min}+ players</option>`).join('')}<option disabled>Hidden roles and policies (coming soon)</option></select>
-  <p class="blurb">${esc(Games[S.game].blurb)}</p>
-  <h2>Rules</h2><div class="card">${Games[S.game].rules(S.settings, off)}</div>
+  <div class="gamehead"><h2>Game</h2><span><button class="arrow" data-arrow="-1" aria-label="Previous game">&#8249;</button><button class="arrow" data-arrow="1" aria-label="Next game">&#8250;</button></span></div>
+  <div class="deckwrap">
+  <div class="deck" id="deck" role="listbox" aria-label="Games">${Object.entries(Games).map(([id, g]) => `<button class="gcard" role="option" data-game="${id}" aria-pressed="${id === S.game}" aria-selected="${id === S.game}">
+    <span class="gtop"><b>${esc(g.name)}</b><small>${g.min}+ players</small></span><span class="gart">${g.art}</span><span class="gtext">${esc(g.blurb)}</span></button>`).join('')}
+    <div class="gcard soon" aria-disabled="true"><span class="gtop"><b>Coming soon</b></span><span class="gart"><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="80" cy="50" r="34" fill="none" stroke="#26201b" stroke-width="3" stroke-dasharray="7 7"/><text x="80" y="66" font-size="44" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">?</text></svg></span><span class="gtext">Secret roles, hidden teams and sneaky votes.</span></div></div></div>
+  <h2>Rules · ${esc(Games[S.game].name)}</h2><div class="card">${Games[S.game].rules(S.settings, off)}</div>
   ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p class="wait">Waiting for the host to start…</p>'}<button data-a="leave">Leave room</button>`;
 }
 function render() {
@@ -107,11 +119,22 @@ function render() {
   if (key === last) return;
   last = key;
   const typing = !S && $('#name');
-  if (!typing) $('#app').innerHTML = !S ? home() : S.phase === 'lobby' ? lobby() : Games[S.game].play();
+  if (typing) return;
+  const keep = $('#deck')?.scrollLeft, picked = S?.game !== shownGame;
+  $('#app').innerHTML = !S ? home() : S.phase === 'lobby' ? lobby() : Games[S.game].play();
+  const deck = $('#deck'), card = deck?.querySelector('[aria-pressed=true]');
+  if (deck && card) {
+    const mid = card.offsetLeft - (deck.clientWidth - card.offsetWidth) / 2;
+    if (keep === undefined) deck.scrollLeft = mid;
+    else { deck.scrollLeft = keep; if (picked) deck.scrollTo({ left: mid, behavior: 'smooth' }); }
+  }
+  shownGame = S?.game;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.arrow) { const d = $('#deck'), c = d.querySelector('.gcard'); return d.scrollBy({ left: b.dataset.arrow * (c.offsetWidth + 14), behavior: 'smooth' }); }
+  if (b.dataset.game) return S.me.host && b.dataset.game !== S.game ? api('choose', { game: b.dataset.game }) : null;
   if (b.dataset.pick) { chosen = b.dataset.pick; return render(); }
   const a = b.dataset.a;
   if (!a) return;
@@ -123,7 +146,6 @@ document.addEventListener('click', async e => {
   if (a === 'leave') leave();
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'game') return api('choose', { game: e.target.value });
   if (!e.target.dataset.s) return;
   const settings = { ...S.settings };
   settings[e.target.dataset.s] = e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value);
