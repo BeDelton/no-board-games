@@ -107,7 +107,7 @@ const tutDial = (inner, extra = '') => `<div style="position:relative">
 const sweep = (deg, delay = 0) => `<line class="tn" style="--to:${deg}deg;animation-delay:${delay}s" x1="100" y1="100" x2="34" y2="100" stroke="#d32f45" stroke-width="3" stroke-linecap="round"/>`;
 const tag = (deg, text, r = 64) => { const p = xy(deg / 1.8, r), w = text.length * 3.8 + 9; return `<g transform="translate(${p})"><g class="tt"><rect x="${-w / 2}" y="-6" width="${w}" height="12" rx="6" fill="#1d2540" stroke="#ffb74d"/><text y="2.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff">${text}</text></g></g>`; };
 const bubble = t => `<div class="tbubble">${t}</div>`;
-const tends = (l, r) => `<div class="tbubble" style="bottom:-2.2rem;background:none;color:var(--ink);width:16rem;display:flex;justify-content:space-between;animation:none"><span>← ${l}</span><span>${r} →</span></div>`;
+const tends = (l, r) => `<div style="display:flex;justify-content:space-between;width:16rem;font-weight:700;margin-top:.3rem"><span>← ${l}</span><span>${r} →</span></div>`;
 const INTRO = [
   [tutDial(bandsAt(50), tends('Hot', 'Cold')), 'Every board hides a target between two opposites, like Hot and Cold. Only the person who writes the hint can see where the target is.'],
   [tutDial(bandsAt(50), bubble('“Cozy”') + tends('Hot', 'Cold')), 'You get 3 boards and 5 minutes. Write a short clue that points at the middle of the colors. For a spot between Hot and Cold, “Cozy” might work.']
