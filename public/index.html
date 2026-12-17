@@ -69,12 +69,14 @@ input:disabled,select:disabled{opacity:.55}
 </style>
 <link rel="stylesheet" href="/games/mafia.css">
 <link rel="stylesheet" href="/games/countup.css">
+<link rel="stylesheet" href="/games/matchpoint.css">
 <main><div id="app"></div><p id="err" role="alert"></p></main>
 <script src="/games/scenes.js"></script>
 <script src="/games/mafia-ui.js"></script>
 <script src="/games/imposter-ui.js"></script>
 <script src="/games/dial-ui.js"></script>
 <script src="/games/countup-ui.js"></script>
+<script src="/games/matchpoint-ui.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -84,6 +86,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const gameCardArt = (id, g = {}) => {
   const key = `${id} ${g.name || ''}`.toLowerCase();
   const art = [
+    [/match ?point/, `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#f3ead9"/><text x="120" y="29" font-size="19" font-family="Alfa Slab One,Georgia,serif" text-anchor="middle" fill="#26201b">___ HOUSE</text><g class="bob"><path d="M20 48h80v42H76l-4 14-14-14H20z" fill="#f2c14e" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M140 48h80v42h-38l-14 14-4-14h-24z" fill="#f2c14e" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><g font-size="18" font-family="Alfa Slab One,Georgia,serif" text-anchor="middle" fill="#26201b"><text x="60" y="76">TREE</text><text x="180" y="76">TREE</text></g><circle cx="120" cy="69" r="13" fill="#d2461f" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M114 69l4 5 8-9" fill="none" stroke="#fffaf0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M84 112h72v28h-72z" fill="#fffaf0" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><text x="120" y="132" font-size="16" font-family="Alfa Slab One,Georgia,serif" text-anchor="middle" fill="#26201b">FULL</text></svg>`],
     [/mafia/, `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#f3ead9"/><circle class="glow" cx="184" cy="40" r="20" fill="#f2c14e"/><g class="bob"><path d="M68 140c0-30 20-44 52-44s52 14 52 44z" fill="#26201b" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M106 98l14 30 14-30z" fill="#fffaf0"/><path d="M120 106l7 18-7 10-7-10z" fill="#d2461f"/><circle cx="120" cy="74" r="27" fill="#fffaf0" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M94 64h52v15q-13 7-26-4-13 11-26 4z" fill="#26201b"/><circle cx="108" cy="72" r="3.5" fill="#fffaf0"/><circle cx="132" cy="72" r="3.5" fill="#fffaf0"/><path d="M94 56l5-32q10-10 21 0 11-10 21 0l5 32z" fill="#d2461f" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M74 58h92" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none" style="stroke-width:9"/></g><path d="M20 140h200" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>`],
     [/wavelength|dial/, `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#f3ead9"/><path d="M36 126a84 84 0 0 1 168 0z" fill="#fffaf0" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M120 126L129 44A83 83 0 0 1 184 74Z" fill="#f2c14e"/><path d="M120 126L148 48A83 83 0 0 1 169 59Z" fill="#d2461f"/><path d="M36 126a84 84 0 0 1 168 0" fill="none" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><g class="swing"><path d="M120 126L152 60" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:6"/></g><path d="M94 126a26 26 0 0 1 52 0z" fill="#26201b" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 126h200" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>`],
     [/imposter/, `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="#f3ead9"/><g transform="translate(58 60)"><path d="M-25 66V26C-25-8 25-8 25 26V66z" fill="#7cc4b3" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-9" cy="28" r="7" fill="#fffaf0"/><circle cx="9" cy="28" r="7" fill="#fffaf0"/><circle cx="-6" cy="28" r="3.5" fill="#26201b"/><circle cx="12" cy="28" r="3.5" fill="#26201b"/><path d="M-8 45q8 7 16 0" fill="none" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:3"/></g><g transform="translate(182 60)"><path d="M-25 66V26C-25-8 25-8 25 26V66z" fill="#7cc4b3" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-9" cy="28" r="7" fill="#fffaf0"/><circle cx="9" cy="28" r="7" fill="#fffaf0"/><circle cx="-12" cy="28" r="3.5" fill="#26201b"/><circle cx="6" cy="28" r="3.5" fill="#26201b"/><path d="M-8 45q8 7 16 0" fill="none" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:3"/></g><g class="bob"><g transform="translate(120 48)"><path d="M-25 78V26C-25-8 25-8 25 26V78z" fill="#d2461f" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M-17 27h15q-1 9-7.500 9t-7.500-9zM2 27h15q-1 9-7.500 9t-7.500-9z" fill="#fffaf0"/><circle cx="-6" cy="30" r="3.500" fill="#26201b"/><circle cx="13" cy="30" r="3.500" fill="#26201b"/><path d="M-18 20l16 7M18 20l-16 7" fill="none" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:3.500"/><path d="M-11 45q13 9 24-4" fill="none" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="stroke-width:3.500"/></g><text x="0" y="0" transform="translate(120 34)" font-size="30" font-family="Alfa Slab One,Georgia,serif" text-anchor="middle" fill="#26201b">?</text></g><path d="M20 126h200" stroke="#26201b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>`],
@@ -94,6 +97,7 @@ const gameCardArt = (id, g = {}) => {
 };
 const gameCardBlurb = id => {
   const key = String(id).toLowerCase();
+  if (key.includes('match')) return 'Fill the blank or answer the question. Match exactly one other player.';
   if (key.includes('mafia')) return 'Find the hidden Mafia before they take over the town.';
   if (key.includes('wavelength')) return 'Give a clue and get your team thinking on the same wavelength.';
   if (key.includes('imposter')) return 'Spot the player who has a different secret word.';
@@ -123,7 +127,7 @@ function leave() { history.replaceState(null, '', '/'); session = S = null; last
 
 function home() {
   const code = esc(new URLSearchParams(location.search).get('room') || '');
-  return `<div class="logo"><b>NO</b><span>Board<br>Games</span></div><p>The Mobile Party Games Site</p>
+  return `<div class="logo"><b>NO</b><span>Board<br>Games</span></div><p>Party games for your phones. Nobody sits out to run the game.</p>
   <label class="field">Your name<input id="name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
   <label class="field">Room code<input id="code" maxlength="4" value="${code}" placeholder="ABCD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
   <button class="go" data-a="join">Join room</button><button data-a="create" style="text-align:center">Create a new room</button>`;
@@ -138,6 +142,7 @@ function lobby() {
   <div class="deckwrap">
   <div class="deck" id="deck" role="listbox" aria-label="Games">${Object.entries(Games).map(([id, g]) => `<button class="gcard" role="option" data-game="${id}" aria-pressed="${id === S.game}" aria-selected="${id === S.game}">
     <span class="gtop"><b>${esc(g.name)}</b><small>${g.min}+ players</small></span><span class="gart">${gameCardArt(id, g)}</span><span class="gtext">${esc(g.blurb || gameCardBlurb(id))}</span></button>`).join('')}
+    ${Object.values(Games).some(g => /match ?point/i.test(g.name)) ? '' : `<button class="gcard" aria-disabled="true"><span class="gtop"><b>Match Point</b><small>3+ players</small></span><span class="gart">${gameCardArt('matchpoint')}</span><span class="gtext">${gameCardBlurb('matchpoint')}</span></button>`}
     <div class="gcard soon" aria-disabled="true"><span class="gtop"><b>Coming soon</b></span><span class="gart"><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="80" cy="50" r="34" fill="none" stroke="#26201b" stroke-width="3" stroke-dasharray="7 7"/><text x="80" y="66" font-size="44" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">?</text></svg></span><span class="gtext">Secret roles, hidden teams and sneaky votes.</span></div></div></div>
   <h2>Rules · ${esc(Games[S.game].name)}</h2><div class="card">${Games[S.game].rules(S.settings, off)}</div>
   ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p class="wait">Waiting for the host to start…</p>'}<button data-a="leave">Leave room</button>`;
