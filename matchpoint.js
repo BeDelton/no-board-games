@@ -1,0 +1,87 @@
+import { randomInt } from 'node:crypto';
+const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
+
+const PROMPTS = ['___ House', 'Fast ___', 'Sweet ___', '___ Cake', 'Big ___', 'Hot ___', '___ Park', 'Cold ___', '___ Store', 'Green ___', 'Night ___', '___ Ball', 'Super ___', '___ Day', 'Black ___', 'Fire ___', '___ Chip', 'Lucky ___',
+  'Best fast food restaurant?', 'Best pizza topping?', 'Best ice cream flavor?', 'Best day of the week?', 'Best movie snack?', 'Worst household chore?', 'Best pet?', 'Best superpower?', 'Best season?', 'Best breakfast food?',
+  'Best candy?', 'Best theme park ride?', 'Most overrated vacation spot?', 'A color that goes with everything?', 'Best sandwich filling?', 'Best fruit?', 'Best way to spend a Sunday?', 'Best sport to watch?'];
+
+export const defaults = () => ({ rounds: 8, seconds: 45, tutorial: true });
+export const clean = s => ({
+  rounds: Math.min(20, Math.max(3, Math.floor(Number(s.rounds)) || 8)),
+  seconds: [20, 30, 45, 60, 90].includes(Number(s.seconds)) ? Number(s.seconds) : 45,
+  tutorial: !!s.tutorial
+});
+
+// Capitals, accents, punctuation, spaces, articles and a trailing "s" never make two answers differ.
+const norm = t => {
+  const words = String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').split(' ').filter(Boolean);
+  const kept = words.length > 1 ? words.filter(w => !['the', 'a', 'an'].includes(w)) : words;
+  return kept.join('').replace(/(?<=.{3})s$/, '');
+};
+
+function openRound(g) {
+  g.prompt = g.deck[g.n];
+  g.answers = {};
+  g.result = null;
+  g.phase = 'answer';
+  g.round++;
+  g.deadline = Date.now() + g.settings.seconds * 1000 + (g.n === 0 && g.settings.tutorial ? 25000 : 0);
+}
+
+export function start(g) {
+  if (g.players.length < 3) fail('You need at least 3 players.');
+  const deck = [...PROMPTS];
+  for (let i = deck.length - 1; i > 0; i--) { const j = randomInt(i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  g.players.forEach(p => { p.score = 0; });
+  Object.assign(g, { deck, n: 0, total: Math.min(g.settings.rounds, deck.length), round: (g.round || 0) + 1 });
+  openRound(g);
+}
+
+function reveal(g) {
+  if (g.phase !== 'answer') return;
+  const groups = {};
+  g.players.forEach(p => {
+    const raw = g.answers[p.id], key = raw && norm(raw);
+    if (key) (groups[key] ||= { answer: raw, ids: [] }).ids.push(p.id);
+  });
+  const rank = x => (x.ids.length === 2 ? 0 : x.ids.length > 2 ? 1 : 2);
+  const list = Object.values(groups).sort((a, b) => rank(a) - rank(b));
+  // Exactly two matching answers score. One, or three or more, score nothing.
+  list.filter(x => x.ids.length === 2).forEach(x => x.ids.forEach(id => { g.players.find(p => p.id === id).score++; }));
+  g.result = { groups: list, silent: g.players.filter(p => !g.answers[p.id] || !norm(g.answers[p.id])).map(p => p.id) };
+  g.phase = 'reveal';
+  g.round++;
+}
+
+export const actions = {
+  answer(g, me, { text }) {
+    if (g.phase !== 'answer') fail('That round has ended.');
+    if (g.answers[me.id]) fail('Your answer is already locked.');
+    text = String(text || '').trim().slice(0, 40);
+    if (!norm(text)) fail('Type an answer first.');
+    g.answers[me.id] = text;
+    if (g.players.every(p => g.answers[p.id])) reveal(g);
+  },
+  tick(g) { if (g.phase === 'answer' && Date.now() >= g.deadline) reveal(g); },
+  force(g) { reveal(g); },
+  next(g, me) {
+    if (g.host !== me.id) fail('Only the host can do that.');
+    if (g.phase !== 'reveal') return;
+    if (g.n + 1 >= g.total) return Object.assign(g, { phase: 'over', round: g.round + 1 });
+    g.n++;
+    openRound(g);
+  }
+};
+
+// Nobody sees anyone else's answer until the reveal.
+export function view(g, me) {
+  const playing = g.phase !== 'lobby';
+  const out = {
+    phase: g.phase, round: g.round, settings: g.settings, n: g.n, total: g.total,
+    me: { id: me.id, host: g.host === me.id, answer: playing ? g.answers?.[me.id] || null : null },
+    players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, score: p.score || 0, locked: playing && !!g.answers?.[p.id] }))
+  };
+  if (g.phase === 'answer') Object.assign(out, { prompt: g.prompt, deadline: g.deadline });
+  if (g.phase === 'reveal') Object.assign(out, { prompt: g.prompt, result: g.result });
+  return out;
+}
