@@ -1,5 +1,5 @@
 (window.Games ||= {}).matchpoint = (() => {
-let draft = '', shown = '', ticked = 0, polled = 0, sending = false;
+let draft = '', shown = '', ticked = 0, polled = 0, sending = false, autoSent = false;
 
 function rules(s, off) {
   return `<label>Rounds<input type="number" min="3" max="20" data-s="rounds" value="${s.rounds}" ${off}></label>
@@ -15,10 +15,19 @@ function play() {
   const head = `<p class="eyebrow">Round ${n + 1} of ${total}</p>`;
   if (phase === 'answer') {
     const locked = me.answer || (sending && draft);
+    const wait = players.filter(p => !p.locked && p.id !== me.id);
+    if (locked) {
+      // Waiting screen: your answer slides toward a mystery answer, over and over.
+      return `${head}<div class="mp-prompt" style="font-size:1.5rem">${esc(S.prompt)}</div><div class="mp-clock" id="clock">${clock()}</div>
+      <div class="mp-wait" aria-hidden="true"><span class="mp-b a">${esc(locked)}</span><span class="mp-b b">?</span></div>
+      <h2 style="text-align:center">Answer locked!</h2>
+      <p style="text-align:center">${wait.length ? 'Waiting on' : 'Everyone is in. Revealing the answers.'}</p>
+      ${wait.length ? `<div class="waiters">${wait.map(p => `<span>${esc(p.name)}</span>`).join('')}</div>` : ''}<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
+    }
     return `${head}<div class="mp-prompt">${esc(S.prompt)}</div><div class="mp-clock" id="clock">${clock()}</div>
-    ${locked ? `<div class="card"><p>Locked in: <b>${esc(locked)}</b></p></div><p class="wait">Waiting for everyone else. No talking.</p>`
-      : `<input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Your answer" value="${esc(draft)}">
-         <button class="go" data-d="answer">Lock in answer</button><p class="wait">Match exactly one other player, no more, no less.</p>`}
+    <input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Your answer" value="${esc(draft)}">
+    <button class="go" data-d="answer">Lock in answer</button><p class="wait">Match exactly one other player, no more, no less.</p>
     <div class="mp-people">${players.map(p => `<span class="${p.locked ? 'done' : ''}">${p.locked ? '✓ ' : ''}${esc(p.name)}</span>`).join('')}</div>
     ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
   }
@@ -58,7 +67,7 @@ const SCENES = [
 
 function onTurn(phase) {
   endTutorial(); endCut();
-  draft = '';
+  draft = ''; autoSent = false;
   if (phase === 'answer' && S.n === 0 && S.settings.tutorial) tutorial(SCENES, () => {});
   if (phase === 'over') {
     const best = Math.max(...S.players.map(p => p.score));
@@ -68,12 +77,12 @@ function onTurn(phase) {
 }
 
 document.addEventListener('input', e => { if (e.target.id === 'ans') draft = e.target.value; });
-document.addEventListener('keydown', e => { if (S?.game === 'matchpoint' && e.target.id === 'ans' && e.key === 'Enter') submit(); });
+document.addEventListener('keydown', e => { if (S?.game === 'matchpoint' && e.target.id === 'ans' && e.key === 'Enter') { e.preventDefault(); submit(); } });
 function submit() {
   const t = (draft || $('#ans')?.value || '').trim();
   if (!t || sending || S.me.answer) return;
   draft = t; sending = true;
-  $('#ans')?.blur(); last = ''; render();           // show "Locked in" right away
+  document.activeElement?.blur(); last = ''; render();   // drop the keyboard and show the waiting screen right away
   api('answer', { text: t }).finally(() => { sending = false; last = ''; render(); });
 }
 document.addEventListener('click', e => {
@@ -86,12 +95,16 @@ setInterval(() => {
   if (S?.game !== 'matchpoint' || S.phase !== 'answer') return;
   const el = $('#clock');
   if (el) el.textContent = clock();
-  if (Date.now() >= S.deadline && Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
+  if (Date.now() >= S.deadline) {
+    // Time is up: lock in whatever has been typed, as Dead Center does, then let the server move on.
+    if (!S.me.answer && !sending && !autoSent && (draft || $('#ans')?.value || '').trim()) { autoSent = true; submit(); }
+    if (Date.now() >= S.deadline + 3500 && Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
+  }
   if (!document.hidden && Date.now() - polled > 1500) { polled = Date.now(); api('state'); }
 }, 500);
 
 // Do not redraw the page while someone is typing, unless the round has moved on.
-const busy = () => document.activeElement?.id === 'ans' && S.phase === 'answer' && shown === `answer:${S.round}`;
+const busy = () => !sending && document.activeElement?.id === 'ans' && S.phase === 'answer' && shown === `answer:${S.round}`;
 
 return { name: 'Match Point', min: 3, blurb: 'Fill the blank or answer the question. Match exactly one other player.', rules, play, onTurn, busy };
 })();
