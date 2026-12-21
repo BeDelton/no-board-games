@@ -16,3 +16,9 @@
 @keyframes mpin{from{opacity:0;transform:translateY(.6rem) scale(.96)}}
 @keyframes mptype{from{width:0}to{width:5ch}}
 @media (prefers-reduced-motion:reduce){.mp-group,.mp-chip,.mp-type{animation-duration:.01s;animation-delay:0s!important}}
+
+.mp-wait{display:flex;justify-content:center;align-items:center;gap:.5rem;height:5rem;margin:.5rem 0}
+.mp-b{border:var(--line);border-radius:1rem;padding:.3rem .9rem;background:var(--panel);font:1.1rem var(--slab);max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 3px 0 var(--ink)}
+.mp-b.a{background:var(--sun);animation:mpmeet 1.4s ease-in-out infinite alternate}.mp-b.b{animation:mpmeet2 1.4s ease-in-out infinite alternate}
+@keyframes mpmeet{to{transform:translateX(.9rem) rotate(-3deg)}}@keyframes mpmeet2{to{transform:translateX(-.9rem) rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.mp-b.a,.mp-b.b{animation-duration:6s}}
