@@ -218,7 +218,7 @@ setInterval(() => {
   if (Date.now() >= S.deadline) {
     // Time is up: hand in whatever has been typed, then let the server move on.
     if (!S.submitted && !sending && !autoSent) { autoSent = true; api('submit', { hints: S.boards.map(x => ({ id: x.id, text: (drafts[x.id] ?? x.hint ?? '').trim() })) }); }
-    if (Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
+    if (Date.now() >= S.deadline + 3500 && Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
   }
 }, 500);
 
