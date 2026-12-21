@@ -56,7 +56,7 @@ function reveal(g) {
 export const actions = {
   answer(g, me, { text }) {
     if (g.phase !== 'answer') fail('That round has ended.');
-    if (g.answers[me.id]) fail('Your answer is already locked.');
+    if (g.answers[me.id]) return;
     text = String(text || '').trim().slice(0, 40);
     if (!norm(text)) fail('Type an answer first.');
     g.answers[me.id] = text;
