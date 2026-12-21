@@ -42,14 +42,19 @@ function play() {
 const chip = (t, c = '', d = 0) => `<span class="mp-chip ${c}" style="animation-delay:${d}s">${t}</span>`;
 const SCENES = [
   [`<div class="mp-vis"><div class="mp-prompt" style="margin:0">___ House</div><div style="font-weight:700">or</div><div class="mp-prompt" style="font-size:1.2rem;margin:0">Best fast food restaurant?</div></div>`,
-    'Each round has a prompt: a blank to fill in, or a question to answer.'],
-  [`<div class="mp-vis"><div class="mp-input"><span class="mp-type">Tree</span></div></div>`,
-    'Everyone secretly types an answer before the timer runs out. No talking, and nobody sees anyone else\'s answer.'],
-  [`<div class="mp-vis"><div class="mp-row">${chip('Tree', 'ok', .2)}${chip('Tree', 'ok', .8)}${chip('Haunted', '', 1.4)}</div><b>Two matching answers score +1 each</b></div>`,
-    'Then all the answers are revealed. You score when your answer matches exactly one other player.'],
-  [`<div class="mp-vis"><div class="mp-row">${chip('Tree', 'no', .2)}${chip('Tree', 'no', .6)}${chip('Tree', 'no', 1)}</div><div class="mp-row">${chip('Haunted', '', 1.6)}</div></div>`,
-    'If three or more players match, or nobody matches you, you score nothing. The most points after all the rounds wins.']
+    'Every round shows a prompt on your screen. It is either a blank to fill in, or a question to answer. Your goal is to give the same answer as exactly one other player.', 'The big idea'],
+  [`<div class="mp-vis"><div class="mp-input"><span class="mp-type">Tree</span></div><div class="mp-clock" style="margin:0">0:39</div></div>`,
+    'Tap the box and type your answer, a word or two. Then tap "Lock in answer". You only get one try. A timer counts down, so do not take too long.', 'Step 1 · Type your answer'],
+  [`<div class="mp-vis"><div class="mp-people"><span class="done">✓ Maya</span><span class="done">✓ Dev</span><span>Ana</span></div></div>`,
+    'After you lock in, wait for the others. A name turns green when that player has locked in. You cannot see what anyone typed. No talking!', 'Step 2 · Wait'],
+  [`<div class="mp-vis"><div class="mp-row">${chip('Tree', 'ok', .2)}${chip('Tree', 'ok', .8)}${chip('Haunted', '', 1.4)}</div><b>Match! +1 each for the two Trees</b></div>`,
+    'When everyone is done, all the answers are revealed. If exactly two players gave the same answer, both of them score 1 point.', 'Step 3 · The reveal'],
+  [`<div class="mp-vis"><div class="mp-row">${chip('Tree', 'no', .2)}${chip('Tree', 'no', .6)}${chip('Tree', 'no', 1)}</div><div class="mp-row">${chip('Haunted', '', 1.6)}</div><b>Nobody scores here</b></div>`,
+    'If three or more players match, nobody in that group scores. If your answer matches nobody, you do not score either.', 'When you do not score'],
+  [`<div class="mp-vis"><div class="mp-row"><div class="mp-chip">Round 1</div><div class="mp-chip">Round 2</div><div class="mp-chip ok">Round 3</div></div></div>`,
+    'The host taps Next round to continue. After the last round, the highest score wins. Tip: pick the answer you think exactly one other person will also pick.', 'The goal']
 ];
+
 
 function onTurn(phase) {
   endTutorial(); endCut();
