@@ -50,10 +50,23 @@ function sky(phase) {
   document.body.append(el);
   setTimeout(() => el.remove(), 2600);
 }
-document.addEventListener('pointerdown', e => { if (e.target.id === 'card') { e.target.style.whiteSpace = 'pre-line'; e.target.textContent = secret(); } });
-['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { const c = $('#card'); if (c) c.textContent = 'Hold to see your role'; }));
-document.addEventListener('keydown', e => { if (e.target.id === 'card' && (e.key === ' ' || e.key === 'Enter')) e.target.textContent = secret(); });
-document.addEventListener('keyup', e => { if (e.target.id === 'card') e.target.textContent = 'Hold to see your role'; });
+// While the card is held the page is not redrawn, so another player locking in cannot close it.
+// When you let go, it catches up on anything that happened in the meantime.
+let held = false, holdTimer;
+const peek = el => { held = true; el.style.whiteSpace = 'pre-line'; el.textContent = secret(); clearTimeout(holdTimer); holdTimer = setTimeout(release, 60000); };
+function release() {
+  if (!held) return;
+  held = false; clearTimeout(holdTimer);
+  const c = $('#card');
+  if (c) c.textContent = 'Hold to see your role';
+  last = ''; render();
+}
+document.addEventListener('pointerdown', e => { if (e.target.id === 'card') peek(e.target); });
+['pointerup', 'pointercancel', 'blur'].forEach(t => (t === 'blur' ? window : document).addEventListener(t, release));
+document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
+document.addEventListener('contextmenu', e => { if (e.target.id === 'card') e.preventDefault(); });
+document.addEventListener('keydown', e => { if (e.target.id === 'card' && !e.repeat && (e.key === ' ' || e.key === 'Enter')) peek(e.target); });
+document.addEventListener('keyup', e => { if (e.target.id === 'card') release(); });
 
 // Short how-to-play shown on every phone when a game starts.
 const roleBox = (a, b) => `<div class="tbox"><span>${a}</span><span style="color:var(--blood)">${b}</span></div>`;
@@ -87,5 +100,5 @@ function onTurn(phase) {
 }
 
 const art = `<svg viewBox="0 0 160 100" aria-hidden="true"><rect x="22" y="28" width="108" height="24" rx="6" fill="#d2461f" stroke="#26201b" stroke-width="3"/><rect x="12" y="34" width="14" height="12" rx="3" fill="#26201b"/><rect x="40" y="21" width="12" height="7" rx="2" fill="#26201b"/><path d="M98 52h30l-8 38a6 6 0 0 1-6 5h-10a6 6 0 0 1-6-7z" fill="#f2c14e" stroke="#26201b" stroke-width="3" stroke-linejoin="round"/><path d="M60 52c0 14 6 18 17 18h7" fill="none" stroke="#26201b" stroke-width="3" stroke-linecap="round"/><path d="M78 52v10" stroke="#26201b" stroke-width="3" stroke-linecap="round"/></svg>`;
-return { art, name: 'Mafia', min: 4, blurb: 'Hidden roles. The Mafia secretly kill at night and the town votes out suspects by day. The app runs the whole game.', rules, play: game, onTurn };
+return { art, name: 'Mafia', min: 4, blurb: 'Hidden roles. The Mafia secretly kill at night and the town votes out suspects by day. The app runs the whole game.', rules, play: game, onTurn, busy: () => held };
 })();
