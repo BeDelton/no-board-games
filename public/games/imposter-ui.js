@@ -41,14 +41,16 @@ function ballot() {
 const box = (a, b) => `<div class="tbox"><span>${a}</span><span style="color:${b.includes('Imposter') ? 'var(--blood)' : 'inherit'}">${b}</span></div>`;
 function scenes() {
   const s = S.settings;
-  const who = s.order ? 'The app shows a random speaking order.' : s.starter ? 'The app picks who starts.' : 'Decide who starts.';
+  const who = s.order ? 'The app shows a random speaking order, so just follow it.' : s.starter ? 'The app tells you who goes first.' : 'Decide who goes first.';
+  const clue = w => `<span class="mp-chip" style="animation-delay:${w}s">${['Cheesy', 'Delivery', 'Round'][Math.round(w * 2)]}</span>`;
   return [
-    [box('Hold to reveal', 'Category: Food\nPizza'), 'Everyone gets the same secret word, except the imposter. Hold your box to peek, then let go. Everyone also sees the category.'],
-    [box('Hold to reveal', 'Category: Food\nImposter' + (s.hint ? '\nHint: Delivery' : '')), 'If you are the imposter, your box says Imposter instead of the word' + (s.hint ? ', plus a small hint about it' : '') + '. Nobody else can see yours.'],
-    ['deal', `Take turns giving a short clue about the word without saying it. ${who} The imposter has to bluff and blend in, and everyone else tries to spot who does not know the word.`],
-    s.online
-      ? ['vote', 'Then everyone votes on who the imposter is. Vote out a player who is not an imposter and the imposters win. Vote out every imposter and you win. A tie means a revote between the tied players.']
-      : ['vote', 'When you are ready, vote out loud. Then the host taps Reveal imposters to show the word and who the imposters were.']
+    ['deal', 'One secret word is picked. Everyone knows the word except the imposter. Everyone else is the crew. The crew must find the imposter. The imposter must avoid being found.', 'The big idea'],
+    [box('Hold to reveal', 'Category: Food\nPizza'), 'Press and hold the big box on your screen to peek at your card. Let go to hide it. Everyone sees the category, and the crew also sees the secret word.', 'Step 1 · Look at your card'],
+    [box('Hold to reveal', 'Category: Food\nImposter' + (s.hint ? '\nHint: Delivery' : '')), 'If your box says Imposter in red, you do not know the word. ' + (s.hint ? 'You get a small hint to help. ' : '') + 'Do not tell anyone, and bluff your way through.', 'If you are the imposter'],
+    [`<div class="mp-vis"><div class="mp-row">${clue(0)}${clue(.5)}${clue(1)}</div></div>`, `Take turns saying one short clue about the word out loud. Never say the word itself. Crew: be clear enough that the crew knows you know it, but vague enough that the imposter cannot guess it. Imposter: listen and blend in. ${who}`, 'Step 2 · Give clues'],
+    ['vote', s.online
+      ? 'When you are ready, everyone taps the player they think is the imposter and locks in. If you vote out someone who is not the imposter, the imposters win. If you vote out every imposter, the crew wins. A tie means everyone votes again between the tied players.'
+      : 'When you are ready, vote out loud on who you think the imposter is. Then the host taps "Reveal imposters" to show the word and who the imposters were.', 'Step 3 · Find the imposter']
   ];
 }
 function onTurn() {
@@ -75,5 +77,6 @@ document.addEventListener('keydown', e => { if (isKey(e)) set(e.target, true); }
 document.addEventListener('keyup', e => { if (e.target.id === 'word') set(e.target, false); });
 document.addEventListener('contextmenu', e => { if (e.target.closest?.('#word')) e.preventDefault(); });
 
-return { name: 'Imposter', min: 3, blurb: 'Everyone knows a secret word except the imposter. Give clues and work out who is bluffing.', rules, play, onTurn };
+const art = `<svg viewBox="0 0 160 100" aria-hidden="true"><path d="M18 44q62-30 124 0 4 30-24 30-20 0-38-14-18 14-38 14-28 0-24-30z" fill="#26201b"/><ellipse cx="55" cy="52" rx="14" ry="9" fill="#fffaf0"/><ellipse cx="105" cy="52" rx="14" ry="9" fill="#fffaf0"/><circle cx="58" cy="52" r="4.500" fill="#26201b"/><circle cx="102" cy="52" r="4.500" fill="#26201b"/><circle cx="132" cy="22" r="14" fill="#f2c14e" stroke="#26201b" stroke-width="3"/><text x="132" y="29" font-size="20" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">?</text></svg>`;
+return { art, name: 'Imposter', min: 3, blurb: 'Everyone knows a secret word except the imposter. Give clues and work out who is bluffing.', rules, play, onTurn };
 })();
