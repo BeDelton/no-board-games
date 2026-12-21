@@ -32,16 +32,22 @@ function play() {
   <button data-a="leave">Leave game</button>`;
 }
 
+const lvl = n => `<div style="text-align:center;font-weight:700">Level ${n}<div class="cu-row small" style="margin-top:.3rem">${Array.from({ length: n }, () => card('', 'back')).join('')}</div></div>`;
 const SCENES = [
-  [`<div class="cu-vis"><div class="cu-row small">${[0, 1, 2].map(i => card('', 'back cu-deal', `animation-delay:${i * .15}s`)).join('')}</div><div class="cu-row">${[18, 44, 61].map((n, i) => card(n, 'cu-deal', `animation-delay:${.5 + i * .2}s`)).join('')}</div></div>`,
-    'Everyone is dealt secret cards numbered 1 to 100. You see only your own. Other players\' cards stay face down.'],
-  [`<div class="cu-vis"><div class="cu-row">${[7, 23, 58].map((n, i) => card(n, 'cu-pop', `animation-delay:${i * .9}s`)).join('')}</div></div>`,
-    'Together, play every card into the middle pile in ascending order. No talking, no showing cards, no hints about your numbers, and no turns.'],
+  [`<div class="cu-vis"><div class="cu-row">${[0, 1, 2, 3, 4].map(i => card('', 'back cu-deal', `animation-delay:${i * .15}s`)).join('')}</div></div>`,
+    'This game is played in silence. Everyone holds secret number cards from 1 to 100. Together, you must play every card into the middle, from lowest to highest, without saying or showing your numbers.', 'The big idea'],
+  [`<div class="cu-vis"><div class="cu-players"><div class="cu-player">Dev<br><i></i><i></i></div><div class="cu-player">Ana<br><i></i><i></i></div></div><div class="cu-row">${[18, 44, 61].map((n, i) => card(n, 'cu-deal', `animation-delay:${i * .2}s`)).join('')}</div></div>`,
+    'Your cards are at the bottom of your screen. Only you can see them. At the top, you only see how many cards the other players still hold, as little bars.', 'Your cards'],
   [`<div class="cu-vis"><div style="width:12.1rem"><div class="cu-row" style="justify-content:flex-start">${card('', 'cu-empty')}</div></div><div class="cu-row">${[12, 30, 77].map((n, i) => card(n, i ? '' : 'cu-lift')).join('')}</div></div>`,
-    'Whoever thinks they hold the lowest remaining card plays it. Tap a card once to raise it, then tap it again to play it.'],
+    'There are no turns. When you think nobody has a lower card than yours, tap your lowest card once to lift it, then tap it again to play it. If your number is high, wait a while first.', 'How to play a card'],
+  [`<div class="cu-vis"><div class="cu-row">${[7, 23, 58].map((n, i) => card(n, 'cu-pop', `animation-delay:${i * .9}s`)).join('')}</div></div>`,
+    'Played cards pile up face up in the middle, where everyone can see them. The numbers must go up each time: 7, then 23, then 58.', 'The middle pile'],
   [`<div class="cu-vis">${hearts(2, 3)}<div class="cu-row">${card(52, 'cu-fly')}${card(25, 'cu-hold')}</div></div>`,
-    'If someone plays while another player still holds a lower card, the team loses a life and everyone discards their cards lower than the one played. Lose all your lives and it is over. Clear every level to win.']
+    'Mistake! If you play a card but someone still holds a lower one, the team loses a life (the hearts at the top). Every lower card is thrown away, and the game goes on.', 'Mistakes'],
+  [`<div class="cu-vis"><div style="display:flex;gap:1rem">${lvl(1)}${lvl(2)}${lvl(3)}</div></div>`,
+    'Level 1 gives each player 1 card. Each new level gives one more card each. Lose all your hearts and the game is over. Clear the last level to win, then you can choose to keep going.', 'Levels and winning']
 ];
+
 
 function mistake(m, done) {
   const name = id => esc(S.players.find(p => p.id === id)?.name || 'Someone');
