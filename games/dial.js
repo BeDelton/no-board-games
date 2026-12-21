@@ -65,8 +65,8 @@ const clamp = v => Math.min(100, Math.max(0, Number(v) || 0));
 export const actions = {
   // Everyone hands in all of their hints at once. A few seconds of grace lets a last-second auto-submit through.
   submit(g, me, { hints }) {
+    if (g.submitted?.[me.id]) return; // a repeat tap or the timer auto-submit: nothing to do
     if (g.phase !== 'write' || Date.now() > g.deadline + 8000) fail('Writing time is over.');
-    if (g.submitted[me.id]) fail('You already submitted.');
     (Array.isArray(hints) ? hints : []).forEach(h => {
       const b = g.boards.find(x => x.id === h?.id && x.owner === me.id);
       if (b) b.hint = String(h.text || '').trim().slice(0, 60);
