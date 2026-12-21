@@ -1,5 +1,5 @@
 (window.Games ||= {}).dial = (() => {
-let local = null, dragging = false, ticked = 0, sentAt = 0, polled = 0, autoSent = false;
+let local = null, dragging = false, ticked = 0, sentAt = 0, polled = 0, autoSent = false, sending = false;
 const cur = {};
 const drafts = {};
 
@@ -69,13 +69,14 @@ function play() {
   const { phase, me, players, settings } = S;
   const name = id => esc(players.find(p => p.id === id)?.name || 'Someone');
   let body = '';
-  if (phase === 'write' && S.submitted) {
-    const names = S.waiting.map(id => `<span>${name(id)}</span>`).join('');
+  if (phase === 'write' && (S.submitted || sending)) {
+    const waiting = S.waiting ?? players.filter(p => p.id !== me.id).map(p => p.id);
+    const names = waiting.map(id => `<span>${name(id)}</span>`).join('');
     body = `<h2 id="clock">${clock()}</h2>
       <div class="dc-wait">${tutDial(`<g class="tn loop"><line x1="100" y1="100" x2="34" y2="100" stroke="#14213d" stroke-width="5.5" stroke-linecap="round"/><line x1="100" y1="100" x2="34" y2="100" stroke="#ff3b4e" stroke-width="3.2" stroke-linecap="round"/></g>`)}</div>
       <h2 style="text-align:center">Hints submitted!</h2>
-      <p style="text-align:center">${S.waiting.length ? 'Waiting on' : 'Everyone is done. Starting the guessing phase.'}</p>
-      ${S.waiting.length ? `<div class="waiters">${names}</div>` : ''}<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p style="text-align:center">${waiting.length ? 'Waiting on' : 'Everyone is done. Starting the guessing phase.'}</p>
+      ${waiting.length ? `<div class="waiters">${names}</div>` : ''}<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
       ${me.host ? '<button data-a="force">End writing now (if someone is away)</button>' : ''}`;
   } else if (phase === 'write') {
     const i = Number(chosen) || 0, b = S.boards[i];
@@ -187,6 +188,7 @@ document.addEventListener('input', e => {
   if (note) note.textContent = `${filled} of ${S.boards.length} boxes filled`;
 });
 document.addEventListener('click', e => {
+  if (S?.game !== 'dial') return;
   const page = e.target.closest('[data-page]');
   if (page) {
     // What you typed is kept on this phone while you move between prompts.
@@ -196,7 +198,13 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-d]');
   if (!b) return;
   const { d, id } = b.dataset;
-  if (d === 'submit') api('submit', { hints: S.boards.map(x => ({ id: x.id, text: (drafts[x.id] ?? x.hint ?? '').trim() })) });
+  if (d === 'submit') {
+    if (sending || S.submitted) return;
+    const hints = S.boards.map(x => ({ id: x.id, text: (drafts[x.id] ?? x.hint ?? '').trim() }));
+    sending = true; last = ''; render();            // waiting screen appears right away
+    api('submit', { hints }).finally(() => { sending = false; last = ''; render(); });
+    return;
+  }
   else api(d, { n: S.index, at: local ?? S.dial ?? 50 });
 });
 requestAnimationFrame(glide);
@@ -209,7 +217,7 @@ setInterval(() => {
   if (el) el.textContent = clock();
   if (Date.now() >= S.deadline) {
     // Time is up: hand in whatever has been typed, then let the server move on.
-    if (!S.submitted && !autoSent) { autoSent = true; api('submit', { hints: S.boards.map(x => ({ id: x.id, text: (drafts[x.id] ?? x.hint ?? '').trim() })) }); }
+    if (!S.submitted && !sending && !autoSent) { autoSent = true; api('submit', { hints: S.boards.map(x => ({ id: x.id, text: (drafts[x.id] ?? x.hint ?? '').trim() })) }); }
     if (Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
   }
 }, 500);
