@@ -55,14 +55,17 @@ const actions = {
 };
 const hostOnly = ['kick', 'choose', 'settings', 'start', 'force', 'tally', 'lobby'];
 
-async function locked(code, fn) {
-  const key = 'lock:' + code, id = randomUUID();
-  for (let i = 0; i < 40; i++) {
-    if (await redis('SET', key, id, 'NX', 'PX', 5000)) {
-      try { return await fn(); }
-      finally { if (await redis('GET', key) === id) await redis('DEL', key); }
-    }
-    await new Promise(r => setTimeout(r, 100));
+// Read the room, change it, and write it back only if nobody else changed it in between.
+// That is two database round trips (the old lock took five) and players never wait in line.
+const CAS = "if redis.call('GET',KEYS[1])==ARGV[1] then redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]) return 1 end return 0";
+async function update(code, fn) {
+  const key = 'room:' + code;
+  for (let i = 0; i < 8; i++) {
+    const raw = await redis('GET', key);
+    if (!raw) fail('No room with that code.');
+    const g = JSON.parse(raw);
+    const out = await fn(g);
+    if (Number(await redis('EVAL', CAS, 1, key, raw, JSON.stringify(g), TTL)) === 1) return out;
   }
   fail('The room is busy. Try again.');
 }
@@ -94,8 +97,7 @@ export default async function handler(req, res) {
       return res.json({ state: view(g, me) });
     }
 
-    const out = await locked(code, async () => {
-      const g = await load();
+    const out = await update(code, async g => {
       let me = g.players.find(p => p.token === token);
       if (action === 'join') {
         if (!me) {
@@ -113,7 +115,6 @@ export default async function handler(req, res) {
         if (['kick', 'choose', 'start', 'settings'].includes(action) && g.phase !== 'lobby') fail('The game is already running.');
         act(g, me, body);
       }
-      await save(g);
       return { token: me.token, state: view(g, me) };
     });
     res.json(out);
