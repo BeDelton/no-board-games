@@ -25,7 +25,7 @@ export function start(g) {
     }
     p.score = 0;
   });
-  Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
+  Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, submitted: {}, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
 }
 
 function open(g) {
@@ -63,11 +63,16 @@ function guesser(g, me, n) {
 const clamp = v => Math.min(100, Math.max(0, Number(v) || 0));
 
 export const actions = {
-  hint(g, me, { id, text }) {
-    const b = g.phase === 'write' && Date.now() < g.deadline && g.boards.find(x => x.id === id && x.owner === me.id);
-    if (!b) fail('Writing time is over.');
-    b.hint = String(text || '').trim().slice(0, 60);
-    if (g.boards.every(x => x.hint || !g.players.some(p => p.id === x.owner))) finishWriting(g);
+  // Everyone hands in all of their hints at once. A few seconds of grace lets a last-second auto-submit through.
+  submit(g, me, { hints }) {
+    if (g.phase !== 'write' || Date.now() > g.deadline + 8000) fail('Writing time is over.');
+    if (g.submitted[me.id]) fail('You already submitted.');
+    (Array.isArray(hints) ? hints : []).forEach(h => {
+      const b = g.boards.find(x => x.id === h?.id && x.owner === me.id);
+      if (b) b.hint = String(h.text || '').trim().slice(0, 60);
+    });
+    g.submitted[me.id] = true;
+    if (g.players.every(p => g.submitted[p.id])) finishWriting(g);
   },
   tick(g) { if (g.phase === 'write' && Date.now() >= g.deadline) finishWriting(g); },
   force(g) { if (g.phase === 'write') finishWriting(g); },
@@ -98,7 +103,11 @@ export function view(g, me) {
     phase: g.phase, round: g.round, settings: g.settings, me: { id: me.id, host: g.host === me.id },
     players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, score: p.score || 0 }))
   };
-  if (g.phase === 'write') Object.assign(out, { deadline: g.deadline, boards: g.boards.filter(b => b.owner === me.id) });
+  if (g.phase === 'write') {
+    // Others' progress is only sent once you have submitted, so your typing is never redrawn.
+    const done = !!g.submitted[me.id];
+    Object.assign(out, { deadline: g.deadline, boards: g.boards.filter(b => b.owner === me.id), submitted: done, waiting: done ? g.players.filter(p => !g.submitted[p.id]).map(p => p.id) : null });
+  }
   if (g.phase === 'guess') {
     const b = g.queue[g.index];
     Object.assign(out, {
