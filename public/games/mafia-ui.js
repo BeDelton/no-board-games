@@ -56,14 +56,17 @@ document.addEventListener('keydown', e => { if (e.target.id === 'card' && (e.key
 document.addEventListener('keyup', e => { if (e.target.id === 'card') e.target.textContent = 'Hold to see your role'; });
 
 // Short how-to-play shown on every phone when a game starts.
+const roleBox = (a, b) => `<div class="tbox"><span>${a}</span><span style="color:var(--blood)">${b}</span></div>`;
 const SCENES = [
-  ['deal', 'Everyone gets a secret role: Villager, Mafia, and maybe a Detective or Doctor. Hold the card to peek at yours.'],
-  ['dark', 'Each night the Mafia, who know each other, secretly choose someone to kill. Villagers have no power at night.'],
-  ['dark', 'The Doctor picks someone to save, and if the Mafia chose them, they live. The Detective checks if someone is Mafia and sees the answer privately.'],
-  ['dark', 'Everyone taps a dot every night, even if their role does nothing, so nobody can tell who is acting.'],
-  ['vote', 'In the morning you see who was killed. Talk it out, then everyone votes. The player with the most votes is out. A tie means nobody is out.'],
-  ['win', 'The villagers win by removing all the Mafia. The Mafia win when they equal everyone else.']
+  ['deal', 'Mafia is a game of secret roles. A few players are secretly the Mafia. Everyone else is a villager. The villagers must find the Mafia. The Mafia must stay hidden and take over.', 'The big idea'],
+  [roleBox('Hold to see your role', 'You are Mafia'), 'At the start, press and hold the "Hold to see your role" button to peek at your role. Let go to hide it again. Never show your screen to anyone.', 'Step 1 · Your secret role'],
+  ['dark', 'The game repeats two parts: Night, then Day. At night, you will see a circle of dots, one for each player. Tap a dot to choose that player, then tap "Lock in choice".', 'Step 2 · Night'],
+  ['dark', 'What you pick depends on your role. Mafia: choose someone to kill. Doctor: choose someone to save. Detective: choose someone to check, and the app privately tells you if they are Mafia. Villager: your pick does nothing.', 'Step 2 · Night'],
+  ['dark', 'Everyone taps a dot every night, even villagers, so nobody can tell who has a special job. Night ends when everyone has locked in.', 'Step 2 · Night'],
+  ['vote', 'In the morning, a dot is crossed out if someone was killed and not saved. Now everyone talks, out loud or on a call, about who seems suspicious. Then everyone taps a dot to vote and locks in. The player with the most votes is out. A tie means nobody is out.', 'Step 3 · Day'],
+  ['win', 'The villagers win when every Mafia member is out. The Mafia win when they are as many as everyone else left. If nobody has won yet, night begins again.', 'How to win']
 ];
+
 // Vote count, elimination and night death scenes.
 let seen = null;
 function death(done) {
@@ -83,5 +86,6 @@ function onTurn(phase) {
   else next();
 }
 
-return { name: 'Mafia', min: 4, blurb: 'Hidden roles. The Mafia secretly kill at night and the town votes out suspects by day. The app runs the whole game.', rules, play: game, onTurn };
+const art = `<svg viewBox="0 0 160 100" aria-hidden="true"><rect x="22" y="28" width="108" height="24" rx="6" fill="#d2461f" stroke="#26201b" stroke-width="3"/><rect x="12" y="34" width="14" height="12" rx="3" fill="#26201b"/><rect x="40" y="21" width="12" height="7" rx="2" fill="#26201b"/><path d="M98 52h30l-8 38a6 6 0 0 1-6 5h-10a6 6 0 0 1-6-7z" fill="#f2c14e" stroke="#26201b" stroke-width="3" stroke-linejoin="round"/><path d="M60 52c0 14 6 18 17 18h7" fill="none" stroke="#26201b" stroke-width="3" stroke-linecap="round"/><path d="M78 52v10" stroke="#26201b" stroke-width="3" stroke-linecap="round"/></svg>`;
+return { art, name: 'Mafia', min: 4, blurb: 'Hidden roles. The Mafia secretly kill at night and the town votes out suspects by day. The app runs the whole game.', rules, play: game, onTurn };
 })();
