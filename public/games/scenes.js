@@ -53,21 +53,26 @@ function winScene({ won, cls, title }) {
   later(8000, endCut);
 }
 
-// Slides of [visual, text]. A visual is a scene class name, or HTML starting with "<".
+// Slides of [visual, text, label]. A visual is a scene class name, or HTML starting with "<".
 let timer;
 function endTutorial() { clearTimeout(timer); document.querySelector('.tutorial')?.remove(); }
 function tutorial(scenes, done) {
   const el = document.createElement('div');
   el.className = 'tutorial';
+  let manual = false;
   const finish = () => { endTutorial(); done(); };
   const show = i => {
-    if (i === scenes.length) return finish();
-    const [kind, text] = scenes[i];
+    clearTimeout(timer);
+    if (i >= scenes.length) return finish();
+    const [kind, text, label] = scenes[i];
     const art = kind.startsWith('<') ? kind : `<div class="scene ${kind}" aria-hidden="true">${'<b></b>'.repeat(5)}</div>`;
-    el.innerHTML = `${art}<p role="status">${text}</p><small>${i + 1} of ${scenes.length}</small><button>Skip</button>`;
-    el.querySelector('button').onclick = () => { clearTimeout(timer); show(i + 1); };
-    // Longer text stays up longer.
-    timer = setTimeout(() => show(i + 1), 1500 + text.split(' ').length * 400);
+    el.innerHTML = `${label ? `<small class="tkick">${label}</small>` : ''}${art}<p role="status">${text}</p><small>${i + 1} of ${scenes.length}</small>
+      <div class="trow"><button data-back ${i ? '' : 'disabled'}>Back</button><button data-next class="go">${i + 1 === scenes.length ? 'Done' : 'Next'}</button></div><button class="tskip" data-skip>Skip tutorial</button>`;
+    el.querySelector('[data-back]').onclick = () => { manual = true; show(i - 1); };
+    el.querySelector('[data-next]').onclick = () => { manual = true; show(i + 1); };
+    el.querySelector('[data-skip]').onclick = finish;
+    // Auto-advance slowly until the player takes over with the buttons.
+    if (!manual) timer = setTimeout(() => show(i + 1), 3000 + text.split(' ').length * 450);
   };
   document.body.append(el);
   show(0);
