@@ -61,3 +61,20 @@ button.seat{position:absolute;transform:translate(-50%,-50%);width:4.5rem;margin
 .tbox span{grid-area:1/1;animation:hide .6s 1.2s both}.tbox span+span{animation:show .6s 1.2s both}
 @keyframes hide{to{opacity:0}}@keyframes show{from{opacity:0}}
 button.seat{min-height:0;box-shadow:none;border-radius:0}
+
+.tkick{font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.78rem;color:var(--accent)}
+.trow{display:flex;gap:.6rem;width:100%;max-width:20rem}.tutorial .trow button{max-width:none;margin:0}
+.tutorial button.go{position:static;width:100%;margin:0;box-shadow:0 3px 0 var(--ink)}
+.tutorial button.tskip{max-width:none;width:auto;min-height:0;border:0;box-shadow:none;background:none;text-decoration:underline;padding:.3rem}
+.ph{display:flex;gap:.7rem;align-items:center;font-weight:700}.ph>div{border:var(--line);border-radius:1rem;padding:.6rem 1rem;background:var(--panel);text-align:center;box-shadow:0 3px 0 var(--ink)}
+.ph b{display:block;font:1.7rem var(--slab)}.ph>span{font-size:1.6rem}
+
+button.sub{filter:grayscale(1);opacity:.65;transition:filter .5s,opacity .5s}button.sub.ready{filter:none;opacity:1}
+.dc-wait{display:grid;place-items:center;margin:.5rem 0}.dc-wait svg{width:min(16rem,90%)}
+.tn.loop{animation:swing 2.4s ease-in-out infinite alternate;animation-delay:0s!important}
+@keyframes swing{from{transform:rotate(22deg)}to{transform:rotate(158deg)}}
+.waiters{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}.waiters span{border:var(--line);border-radius:1rem;padding:.15rem .8rem;background:var(--sun);font-weight:700}
+.dots{display:flex;gap:.4rem;justify-content:center;margin:1rem 0}.dots i{width:.7rem;height:.7rem;border-radius:50%;background:var(--ink);animation:bob 1.2s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes bob{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-.5rem);opacity:1}}
+@media (prefers-reduced-motion:reduce){.tn.loop,.dots i{animation-duration:6s}}
