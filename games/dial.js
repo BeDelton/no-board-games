@@ -74,7 +74,8 @@ export const actions = {
     g.submitted[me.id] = true;
     if (g.players.every(p => g.submitted[p.id])) finishWriting(g);
   },
-  tick(g) { if (g.phase === 'write' && Date.now() >= g.deadline) finishWriting(g); },
+  // A few seconds of grace after the timer lets everyone's automatic last-second submit arrive first.
+  tick(g) { if (g.phase === 'write' && Date.now() >= g.deadline + 3000) finishWriting(g); },
   force(g) { if (g.phase === 'write') finishWriting(g); },
   move(g, me, { at, n }) {
     guesser(g, me, n);
