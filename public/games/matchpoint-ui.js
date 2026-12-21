@@ -1,5 +1,5 @@
 (window.Games ||= {}).matchpoint = (() => {
-let draft = '', shown = '', ticked = 0, polled = 0;
+let draft = '', shown = '', ticked = 0, polled = 0, sending = false;
 
 function rules(s, off) {
   return `<label>Rounds<input type="number" min="3" max="20" data-s="rounds" value="${s.rounds}" ${off}></label>
@@ -14,7 +14,7 @@ function play() {
   shown = `${phase}:${S.round}`;
   const head = `<p class="eyebrow">Round ${n + 1} of ${total}</p>`;
   if (phase === 'answer') {
-    const locked = me.answer;
+    const locked = me.answer || (sending && draft);
     return `${head}<div class="mp-prompt">${esc(S.prompt)}</div><div class="mp-clock" id="clock">${clock()}</div>
     ${locked ? `<div class="card"><p>Locked in: <b>${esc(locked)}</b></p></div><p class="wait">Waiting for everyone else. No talking.</p>`
       : `<input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Your answer" value="${esc(draft)}">
@@ -68,9 +68,16 @@ function onTurn(phase) {
 }
 
 document.addEventListener('input', e => { if (e.target.id === 'ans') draft = e.target.value; });
-document.addEventListener('keydown', e => { if (e.target.id === 'ans' && e.key === 'Enter') submit(); });
-function submit() { const t = (draft || $('#ans')?.value || '').trim(); if (t) api('answer', { text: t }); }
+document.addEventListener('keydown', e => { if (S?.game === 'matchpoint' && e.target.id === 'ans' && e.key === 'Enter') submit(); });
+function submit() {
+  const t = (draft || $('#ans')?.value || '').trim();
+  if (!t || sending || S.me.answer) return;
+  draft = t; sending = true;
+  $('#ans')?.blur(); last = ''; render();           // show "Locked in" right away
+  api('answer', { text: t }).finally(() => { sending = false; last = ''; render(); });
+}
 document.addEventListener('click', e => {
+  if (S?.game !== 'matchpoint') return;
   const b = e.target.closest('[data-d]');
   if (!b) return;
   if (b.dataset.d === 'answer') submit(); else api(b.dataset.d);
