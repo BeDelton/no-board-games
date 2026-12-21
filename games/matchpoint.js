@@ -62,7 +62,8 @@ export const actions = {
     g.answers[me.id] = text;
     if (g.players.every(p => g.answers[p.id])) reveal(g);
   },
-  tick(g) { if (g.phase === 'answer' && Date.now() >= g.deadline) reveal(g); },
+  // A few seconds of grace after the timer lets everyone's automatic last-second answer arrive first.
+  tick(g) { if (g.phase === 'answer' && Date.now() >= g.deadline + 3000) reveal(g); },
   force(g) { reveal(g); },
   next(g, me) {
     if (g.host !== me.id) fail('Only the host can do that.');
