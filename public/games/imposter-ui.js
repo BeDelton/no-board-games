@@ -17,9 +17,9 @@ function play() {
     ? (() => {
         const imposters = players.filter(p => p.imposter), crew = players.filter(p => !p.imposter);
         const roles = players.map(p => `<li><span class="name">${esc(p.name)}</span><b>${p.imposter ? 'Imposter' : 'Crew'}</b></li>`).join('');
-        return `<section class="end-board"><p class="eyebrow">Imposter · ${S.round} voting rounds</p><h1>${S.winner === 'crew' ? 'Crew wins!' : 'Imposters win!'}</h1>
+        return `<section class="end-board"><p class="eyebrow">Imposter</p><h1>${S.winner === 'crew' ? 'Crew wins!' : 'Imposters win!'}</h1>
           <div class="end-champion">The word was “${esc(S.word)}”<small>${esc(S.category || 'Secret word')}</small></div>
-          <div class="end-stats"><div class="end-stat"><b>${imposters.length}</b><span>Imposters</span></div><div class="end-stat"><b>${crew.length}</b><span>Crew</span></div><div class="end-stat"><b>${S.round}</b><span>Voting rounds</span></div></div>
+          <div class="end-stats"><div class="end-stat"><b>${imposters.length}</b><span>Imposters</span></div><div class="end-stat"><b>${crew.length}</b><span>Crew</span></div>${S.votes ? `<div class="end-stat"><b>${S.votes}</b><span>${S.votes === 1 ? 'Voting round' : 'Voting rounds'}</span></div>` : ''}</div>
           <h2>Who was who</h2><ul class="roster">${roles}</ul>${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}</section>`;
       })()
     : (S.settings.online ? ballot() : '') + (me.host ? `<button ${S.settings.online ? '' : 'class="go"'} data-a="force">${S.settings.online ? 'End game and reveal' : 'Reveal imposters'}</button>` : '');
@@ -91,5 +91,5 @@ document.addEventListener('contextmenu', e => { if (e.target.closest?.('#word'))
 
 
 const art = `<svg viewBox="0 0 160 100" aria-hidden="true"><path d="M18 44q62-30 124 0 4 30-24 30-20 0-38-14-18 14-38 14-28 0-24-30z" fill="#26201b"/><ellipse cx="55" cy="52" rx="14" ry="9" fill="#fffaf0"/><ellipse cx="105" cy="52" rx="14" ry="9" fill="#fffaf0"/><circle cx="58" cy="52" r="4.500" fill="#26201b"/><circle cx="102" cy="52" r="4.500" fill="#26201b"/><circle cx="132" cy="22" r="14" fill="#f2c14e" stroke="#26201b" stroke-width="3"/><text x="132" y="29" font-size="20" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">?</text></svg>`;
-return { art, name: 'Imposter', min: 3, blurb: 'Everyone knows a secret word except the imposter. Give clues and work out who is bluffing.', rules, play, onTurn };
+return { art, name: 'Imposter', min: 3, blurb: 'Everyone knows a secret word except the imposter. Give clues and work out who is bluffing.', rules, howto: scenes, play, onTurn };
 })();

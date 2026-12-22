@@ -42,6 +42,7 @@ function play() {
   <div class="cu-pile">${top ? stack + card(top.card, 'top') : '<div class="cu-card top cu-empty">Play cards here</div>'}</div>
   <p style="text-align:center">${top ? `${name(top.by)} played ${top.card}` : 'Nobody has played yet'}</p>
   ${n ? `<div class="cu-hand">${hand}</div><p class="cu-action" role="status">${action}</p>` : '<p class="cu-action" role="status"><b>Your cards are all played.</b> Wait for the others.</p>'}
+  ${me.host && players.some(p => p.away && p.count) ? '<button data-a="force">Discard cards of disconnected players</button>' : ''}
   <button class="leave-link" data-a="leave">Leave game</button>`;
 }
 
@@ -101,5 +102,5 @@ setInterval(() => {
 }, 1000);
 
 const art = `<svg viewBox="0 0 160 100" aria-hidden="true">${[[-16, 7, 36], [0, 23, 62], [16, 58, 88]].map(([r, n, x]) => `<g transform="rotate(${r} ${x + 20} 95)"><rect x="${x}" y="12" width="40" height="64" rx="6" fill="#fffaf0" stroke="#26201b" stroke-width="3"/><text x="${x + 20}" y="53" font-size="22" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">${n}</text></g>`).join('')}</svg>`;
-return { art, name: "Count Em' Up", min: 2, blurb: 'Everyone holds secret number cards. Play them into the middle in ascending order without a word.', rules, play, onTurn };
+return { art, name: "Count Em' Up", min: 2, blurb: 'Everyone holds secret number cards. Play them into the middle in ascending order without a word.', rules, howto: () => SCENES, play, onTurn };
 })();

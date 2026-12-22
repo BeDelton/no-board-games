@@ -65,7 +65,13 @@ function endTutorial() {
     window.scrollTo(0, y);
   }
 }
-function tutorial(scenes, done) {
+// Each game's tutorial plays by itself once per phone. "How to play" replays it.
+function tutorial(scenes, done, replay) {
+  const key = 'tutorial:' + S.game;
+  try {
+    if (!replay && localStorage.getItem(key)) return done();
+    localStorage.setItem(key, '1');
+  } catch {}
   const el = document.createElement('div');
   el.className = 'tutorial';
   let manual = false;

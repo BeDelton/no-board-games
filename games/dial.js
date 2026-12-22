@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
-const PAIRS = 'Hot/Cold,Cheap/Expensive,Quiet/Loud,Boring/Exciting,Healthy/Unhealthy,Useless/Useful,Scary/Cute,Old/New,Soft/Hard,Underrated/Overrated,Casual/Fancy,Easy/Difficult,Common/Rare,Bad gift/Great gift,Slow/Fast,Smells bad/Smells great,Childish/Grown-up,Safe/Dangerous,Small talk/Deep talk,Snack/Meal,Weird/Normal,Forgettable/Memorable,Relaxing/Stressful,Villain/Hero'.split(',');
+const PAIRS = 'Hot/Cold,Cheap/Expensive,Quiet/Loud,Boring/Exciting,Healthy/Unhealthy,Useless/Useful,Scary/Cute,Old/New,Soft/Hard,Underrated/Overrated,Casual/Fancy,Easy/Difficult,Common/Rare,Bad gift/Great gift,Slow/Fast,Smells bad/Smells great,Childish/Grown-up,Safe/Dangerous,Small talk/Deep talk,Snack/Meal,Weird/Normal,Forgettable/Memorable,Relaxing/Stressful,Villain/Hero,Bad movie/Great movie,Bad smell/Good smell,Ugly/Beautiful,Weak/Strong,Small/Big,Short/Long,Light/Heavy,Dry/Wet,Dirty/Clean,Sad/Happy,Calm/Angry,Shy/Outgoing,Lazy/Hardworking,Dumb/Smart,Rude/Polite,Modern/Traditional,Natural/Artificial,Fragile/Durable,Temporary/Permanent,Optional/Essential,Unknown/Famous,Niche/Mainstream,Trashy/Classy,Sweet/Savory,Mild/Spicy,Crunchy/Mushy,Breakfast food/Dinner food,Summer/Winter,Indoor/Outdoor,City/Countryside,Introvert activity/Extrovert activity,Round/Pointy,Smooth/Rough,Hard to spell/Easy to spell,Fun chore/Awful chore,Bad pet/Great pet,Bad superpower/Great superpower,Bad first date/Great first date,Waste of money/Worth every penny,Guilty pleasure/Proud hobby,Low effort/High effort,Low stakes/High stakes,Unpopular/Popular,Nerdy/Cool,Silly/Serious,Feels illegal/Totally fine,Needs skill/Needs luck,Gets worse with age/Gets better with age,Better hot/Better cold,For kids/For adults,Sport/Not a sport,Sandwich/Not a sandwich,Good song/Skip it,Unimportant/Important,Quick to learn/Takes a lifetime,Smelly job/Dream job,Messy/Tidy,Flexible/Strict,Quiet place/Chaotic place,Bad advice/Good advice,Boring animal/Amazing animal,Useless in an apocalypse/Essential in an apocalypse,Cheap date/Fancy date,Morning person/Night owl,Comfortable/Itchy,Least favorite day/Favorite day,Could survive it/Would not survive,Old-fashioned name/Trendy name,Bad topping/Great topping,Tastes like nothing/Full of flavor,Barely a problem/Total disaster,Easy to hide/Impossible to hide,Better alone/Better with friends,Mainly for looks/Mainly practical,Peaceful/Terrifying,Ordinary/Magical'.split(',');
 const WRITE_MS = 5 * 60 * 1000;
 const INTERMISSION_MS = 10000;
 
@@ -12,11 +12,13 @@ function shuffle(a) {
   return a;
 }
 // Target and guesses run from 0 to 100. The 4 band always fits; 2 and 3 can run off an end.
+const present = g => g.players.filter(p => !p.left);
 const points = (guess, target) => { const d = Math.abs(guess - target); return d <= 2.5 ? 4 : d <= 7 ? 3 : d <= 11.5 ? 2 : 0; };
 
 export function start(g) {
   if (g.players.length < 2) fail('You need at least 2 players.');
-  let deck = [];
+  // The room keeps its place in the deck, so pairs do not repeat until all have been used.
+  let deck = g.pairDeck || [];
   const boards = [];
   g.players.forEach(p => {
     for (let i = 0; i < 3; i++) {
@@ -26,12 +28,13 @@ export function start(g) {
     }
     p.score = 0; p.hintPts = 0; p.guessPts = 0;
   });
+  g.pairDeck = deck;
   Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, submitted: {}, writeWarning: null, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
 }
 
 function middlePositions(g, index) {
   const owner = g.queue[index]?.owner;
-  return Object.fromEntries(g.players.filter(p => p.id !== owner).map(p => [p.id, 50]));
+  return Object.fromEntries(present(g).filter(p => p.id !== owner).map(p => [p.id, 50]));
 }
 function open(g) {
   Object.assign(g, { phase: 'guess', index: 0, dial: 50, guesses: {}, live: middlePositions(g, 0), result: null, round: g.round + 1 });
@@ -86,6 +89,17 @@ function advance(g) {
   Object.assign(g, { index, dial: 50, guesses: {}, live: middlePositions(g, index), result: null, round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
 }
 
+// Stop waiting on someone who left.
+export function depart(g, me) {
+  const here = present(g);
+  if (g.phase === 'write' && here.length && here.every(p => g.submitted[p.id])) finishWriting(g);
+  if (g.phase === 'guess' && g.settings.solo && !g.result) {
+    delete g.live[me.id];
+    const writer = g.queue[g.index].owner;
+    if (Object.keys(g.guesses).length && here.every(p => p.id === writer || p.id in g.guesses)) reveal(g);
+  }
+}
+
 export const actions = {
   // Everyone hands in all of their hints at once. A few seconds of grace lets a last-second auto-submit through.
   submit(g, me, { hints }) {
@@ -96,7 +110,7 @@ export const actions = {
       if (b) b.hint = String(h.text || '').trim().slice(0, 60);
     });
     g.submitted[me.id] = true;
-    if (g.players.every(p => g.submitted[p.id])) finishWriting(g);
+    if (present(g).every(p => g.submitted[p.id])) finishWriting(g);
   },
   // A few seconds of grace after the timer lets everyone's automatic last-second submit arrive first.
   tick(g) {
@@ -119,7 +133,7 @@ export const actions = {
     if (me.id in g.guesses) return; // A locked solo guess cannot be changed by a repeat request.
     g.guesses[me.id] = clamp(at);
     const writer = g.queue[g.index].owner;
-    if (g.players.every(p => p.id === writer || p.id in g.guesses)) reveal(g);
+    if (present(g).every(p => p.id === writer || p.id in g.guesses)) reveal(g);
   },
   tally(g) { reveal(g); },
   pause(g, me) {
@@ -143,7 +157,7 @@ export function view(g, me) {
   if (g.phase === 'write') {
     // Others' progress is only sent once you have submitted, so your typing is never redrawn.
     const done = !!g.submitted[me.id];
-    Object.assign(out, { deadline: g.deadline, boards: g.boards.filter(b => b.owner === me.id), submitted: done, waiting: done ? g.players.filter(p => !g.submitted[p.id]).map(p => p.id) : null });
+    Object.assign(out, { deadline: g.deadline, boards: g.boards.filter(b => b.owner === me.id), submitted: done, waiting: done ? present(g).filter(p => !g.submitted[p.id]).map(p => p.id) : null });
   }
   if (g.phase === 'guess') {
     const b = g.queue[g.index];

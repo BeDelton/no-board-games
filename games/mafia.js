@@ -32,7 +32,7 @@ function resolve(g) {
     const target = g.players.find(p => p.id === tally(by('mafia'), true));
     const out = target && !by('doctor').includes(target.id) ? target : null;
     if (out) out.alive = false;
-    else g.log.push('Morning comes. Nobody died.');
+    g.log.push(out ? `Morning comes. ${out.name} was killed in the night.` : 'Morning comes. Nobody died.');
     g.event = { id: Date.now(), type: 'night', out: out?.id || null };
     g.picks = {};
     if (!checkWin(g)) { g.phase = 'day'; g.advanceAt = Date.now() + INTERMISSION_MS; g.advanceRemaining = null; g.paused = false; }
@@ -45,6 +45,16 @@ function resolve(g) {
     g.picks = {};
     if (!checkWin(g)) { g.phase = 'night'; g.round++; g.advanceAt = Date.now() + INTERMISSION_MS; g.advanceRemaining = null; g.paused = false; g.log.push('Night falls. Everyone, make your choice.'); }
   }
+}
+
+// Someone left mid-game: they are out, and votes for them are handed back.
+export function depart(g, me) {
+  if (!['night', 'day'].includes(g.phase) || !me.alive) return;
+  me.alive = false;
+  delete g.picks[me.id];
+  for (const [id, target] of Object.entries(g.picks)) if (target === me.id) delete g.picks[id];
+  g.log.push(`${me.name} left the game.`);
+  if (!checkWin(g) && !g.advanceAt && !g.paused && alive(g).every(p => g.picks[p.id])) resolve(g);
 }
 
 export function start(g) {
@@ -88,12 +98,19 @@ export const actions = {
 // Only send each player what they are allowed to know.
 export function view(g, me) {
   const mafia = me.role === 'mafia';
+  // Eliminated players watch with everything visible: all roles and who is choosing whom.
+  const spectator = !me.alive && !me.left && ['night', 'day'].includes(g.phase);
+  const nameOf = id => g.players.find(p => p.id === id)?.name || 'Nobody';
+  const moves = spectator ? alive(g)
+    .filter(p => g.picks[p.id] && (g.phase === 'day' || p.role !== 'villager'))
+    .map(p => ({ from: p.name, role: g.phase === 'night' ? p.role : null, to: nameOf(g.picks[p.id]) })) : null;
   return {
+    spectator, moves,
     phase: g.phase, round: g.round, settings: g.settings, log: g.log, event: g.event || null, winner: g.winner, advanceAt: g.advanceAt || null, advanceRemaining: g.advanceRemaining ?? null, paused: !!g.paused,
     me: { id: me.id, role: me.role, alive: me.alive, notes: me.notes, pick: g.picks[me.id] || null, host: g.host === me.id },
     players: g.players.map(p => ({
       id: p.id, name: p.name, alive: p.alive, host: p.id === g.host,
-      role: g.phase === 'over' || p.id === me.id || (mafia && p.role === 'mafia') || (!p.alive && g.settings.reveal) ? p.role : null,
+      role: spectator || g.phase === 'over' || p.id === me.id || (mafia && p.role === 'mafia') || (!p.alive && g.settings.reveal) ? p.role : null,
       wants: mafia && g.phase === 'night' && p.role === 'mafia' ? g.picks[p.id] || null : null
     })),
     waiting: g.phase === 'day' ? alive(g).filter(p => !g.picks[p.id]).map(p => p.name) : alive(g).filter(p => !g.picks[p.id]).length

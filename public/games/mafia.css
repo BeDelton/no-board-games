@@ -79,8 +79,8 @@ button.sub{filter:grayscale(1);opacity:.65;transition:filter .5s,opacity .5s}but
 @keyframes dotsbob{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-.5rem);opacity:1}}
 @media (prefers-reduced-motion:reduce){.tn.loop,.dots i{animation-duration:6s}}
 
-.cut.gaugeover{justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding:calc(30vh + 1rem) 1rem calc(30vh + 1.5rem)}
-.cut.gaugeover>.cutin{margin:auto 0;width:100%;max-width:26rem}
+.dc-final{position:relative;isolation:isolate;padding-top:1.8rem}
+.dc-final.still *,.dc-final.still:before,.dc-final.still{animation-duration:.01s!important;animation-delay:0s!important}
 .dc-fade{animation:dcfade .6s var(--d) both}
 @keyframes dcfade{from{opacity:0;transform:translateY(.8rem)}to{opacity:1}}
 .dc-legend{display:flex;gap:.6rem;justify-content:center;font-size:.8rem;font-weight:700;margin:.6rem 0}
@@ -115,10 +115,9 @@ button.sub{filter:grayscale(1);opacity:.65;transition:filter .5s,opacity .5s}but
 .dc-result{animation:dc-result-in .48s cubic-bezier(.2,.8,.2,1) both}
 .dc-result:nth-of-type(2){animation-delay:.12s}.dc-result:nth-of-type(3){animation-delay:.24s}.dc-result:nth-of-type(4){animation-delay:.36s}
 @keyframes dc-result-in{from{opacity:0;transform:translateY(.55rem) scale(.96)}to{opacity:1;transform:none}}
-.cut.gaugeover .cutin{animation:dc-finish-in .65s cubic-bezier(.2,.8,.2,1) both}
-.cut.gaugeover .cutin:before{content:"";position:fixed;z-index:-1;pointer-events:none;inset:-25vh -10vw;opacity:0;background-image:radial-gradient(ellipse,#ffb74d 0 2px,transparent 3px),radial-gradient(ellipse,#7fa8e8 0 2px,transparent 3px),radial-gradient(ellipse,#bfe3c9 0 2px,transparent 3px);background-size:73px 91px,97px 83px,61px 107px;animation:mp-confetti 4.6s ease-out both}
+.dc-final:before{content:"";position:fixed;z-index:-1;pointer-events:none;inset:-25vh -10vw;opacity:0;background-image:radial-gradient(ellipse,#ffb74d 0 2px,transparent 3px),radial-gradient(ellipse,#7fa8e8 0 2px,transparent 3px),radial-gradient(ellipse,#bfe3c9 0 2px,transparent 3px);background-size:73px 91px,97px 83px,61px 107px;animation:mp-confetti 4.6s ease-out both}
 @keyframes dc-finish-in{from{opacity:0;transform:translateY(1rem) scale(.97)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#clock.urgent,.dc-round-intro,.dc-result,.cut.gaugeover .cutin,.cut.gaugeover .cutin:before{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#clock.urgent,.dc-round-intro,.dc-result,.dc-final:before{animation:none!important}}
 
 
 /* Shared end-of-game scoreboards and playful stat callouts. */

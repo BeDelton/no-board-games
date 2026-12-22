@@ -73,8 +73,15 @@ button.armed{background:var(--blood)!important;color:#fff!important;border-color
 .roster button.armed{font-size:.75rem}
 .hostnote{font:400 .75rem "Atkinson Hyperlegible",system-ui,sans-serif;opacity:.8}
 .lobby-alert{display:flex;align-items:center;gap:.8rem;margin:.8rem 0 .45rem;padding:.85rem 1rem;background:#fff0d2;border:2px solid var(--blood);border-radius:.9rem;box-shadow:0 3px 0 var(--ink);font-weight:700}
-.lobby-alert .alert-mark{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--blood);color:#fff;font:1.2rem var(--slab)}
-.lobby-alert p{margin:0}.lobby-alert small{display:block;font-size:.82rem;font-weight:400}
+.lobby-alert p{margin:0}
+button.go{position:sticky}
+.deckwrap+button.go,.deckwrap+.wait{position:static;text-align:center}
+.invite{display:flex;gap:.6rem}.invite button{text-align:center}
+button.textlink{width:auto;min-height:2.5rem;margin:0;padding:.2rem 0;border:0;background:none;box-shadow:none;text-decoration:underline;font-size:.9rem}
+button.textlink:active:not(:disabled){box-shadow:none}
+.qr{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1.5rem;background:var(--bg);text-align:center}
+.qr svg{width:min(18rem,80vw);height:auto;border:var(--line);border-radius:1rem;background:#fff}
+.qr b{font:2.4rem var(--slab);letter-spacing:.25em}
 button.go:disabled{opacity:1;background:#d8cbb4;color:#51483d;border-color:#51483d;box-shadow:0 3px 0 #51483d}
 button.go:disabled::after{content:"";}
 /* A clear, lightweight escape hatch anchored in the top-right corner. */
@@ -95,6 +102,7 @@ button[data-host].armed{opacity:1}
 <link rel="stylesheet" href="/games/countup.css">
 <link rel="stylesheet" href="/games/matchpoint.css">
 <main><div id="app"></div><p id="err" role="alert"></p></main>
+<script src="/vendor/qrcode.js"></script>
 <script src="/games/scenes.js"></script>
 <script src="/games/mafia-ui.js"></script>
 <script src="/games/imposter-ui.js"></script>
@@ -131,23 +139,35 @@ const gameCardBlurb = id => {
 // false for testing: every tab is a new player and a refresh forgets your seat. Set to true for real games.
 const REMEMBER_SESSION = false;
 const store = { get(){ if (!REMEMBER_SESSION) return null; try { return JSON.parse(localStorage.mafia || 'null'); } catch { return null; } }, set(v){ if (!REMEMBER_SESSION) return; try { localStorage.mafia = JSON.stringify(v); } catch {} } };
-let shownGame = null, session = store.get(), S = null, chosen = null, last = '', turn = '', seq = 0;
+let shownGame = null, session = store.get(), S = null, chosen = null, last = '', turn = '', seq = 0, applied = 0, skew = null;
 
 async function api(action, data = {}) {
-  const mine = ++seq;
+  const mine = ++seq, sent = Date.now();
   try {
     const r = await fetch('/api/game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...session, ...data }) });
     const j = await r.json();
+    if (mine <= left) return; // sent before we left the room
     if (!r.ok) throw new Error(j.error);
     if (j.token) { session = { token: j.token, code: j.state.code }; store.set(session); }
-    if (mine === seq) { S = j.state; render(); }
+    // Show any reply newer than what is on screen, even if a later request is still waiting.
+    if (mine > applied) { applied = mine; S = localTimes(j.state, sent); render(); }
     if (action !== 'state') $('#err').textContent = '';
   } catch (e) {
+    if (mine <= left) return;
     $('#err').textContent = e.message;
     if (/No room|not in this room/.test(e.message)) leave();
   }
 }
-function leave() { history.replaceState(null, '', '/'); document.querySelectorAll('.cut,.tutorial,.sky').forEach(e => e.remove()); session = S = null; last = ''; store.set(null); render(); }
+let left = 0;
+// Server times are converted to this phone's clock, so a wrong clock cannot skew the countdowns.
+function localTimes({ now, ...state }, sent) {
+  const offset = (sent + Date.now()) / 2 - now;
+  if (skew === null || Math.abs(offset - skew) > 1000) skew = offset; // ignore jitter, which would redraw the page
+  if (state.deadline) state.deadline += skew;
+  if (state.advanceAt) state.advanceAt += skew;
+  return state;
+}
+function leave() { left = seq; history.replaceState(null, '', '/'); document.querySelectorAll('.cut,.tutorial,.sky,.qr').forEach(e => e.remove()); session = S = null; last = ''; store.set(null); render(); }
 
 function home() {
   const code = esc(new URLSearchParams(location.search).get('room') || '');
@@ -158,9 +178,10 @@ function home() {
 }
 function lobby() {
   const off = S.me.host ? '' : 'disabled';
+  const short = Math.max(0, Games[S.game].min - S.players.length);
   const tint = i => ['#f08c6e', '#7cc4b3', '#f2c14e', '#9db4ea', '#d89ac3'][i % 5];
   return `<p class="eyebrow">Room code</p><div class="code" aria-label="Room code ${S.code}">${[...S.code].map(c => `<b>${c}</b>`).join('')}</div>
-  <button data-a="share" style="text-align:center">Copy invite link</button>
+  <div class="invite"><button data-a="share">Copy link</button><button data-a="qr">Show QR</button></div>
   <h2>In the room · ${S.players.length}</h2><ul class="roster">${S.players.map((p, i) => `<li><span class="who" style="background:${tint(i)}">${esc([...p.name][0].toUpperCase())}</span><span class="name">${esc(p.name)}</span>${p.host ? '<small>HOST</small>' : ''}${S.me.host && !p.host ? `<button data-a="kick" data-id="${p.id}" aria-label="Kick ${esc(p.name)}">Kick</button>` : ''}</li>`).join('')}</ul>
   <div class="gamehead"><h2>Game <small class="hostnote">(Host only)</small></h2><span><button class="arrow" data-arrow="-1" aria-label="Previous game">&#8249;</button><button class="arrow" data-arrow="1" aria-label="Next game">&#8250;</button></span></div>
   <div class="deckwrap">
@@ -168,32 +189,40 @@ function lobby() {
     <span class="gtop"><b>${esc(g.name)}</b><small>${g.min}+ players</small></span><span class="gart">${gameCardArt(id, g)}</span><span class="gtext">${esc(g.blurb || gameCardBlurb(id))}</span></button>`).join('')}
     ${Object.values(Games).some(g => /match ?point/i.test(g.name)) ? '' : `<button class="gcard" aria-disabled="true"><span class="gtop"><b>Match Point</b><small>3+ players</small></span><span class="gart">${gameCardArt('matchpoint')}</span><span class="gtext">${gameCardBlurb('matchpoint')}</span></button>`}
     <div class="gcard soon" aria-disabled="true"><span class="gtop"><b>Coming soon</b></span><span class="gart"><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="80" cy="50" r="34" fill="none" stroke="#26201b" stroke-width="3" stroke-dasharray="7 7"/><text x="80" y="66" font-size="44" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">?</text></svg></span><span class="gtext">Secret roles, hidden teams and sneaky votes.</span></div></div></div>
-  <h2>Rules · ${esc(Games[S.game].name)} <small class="hostnote">(Host only)</small></h2><div class="card">${Games[S.game].rules(S.settings, off)}</div>
-  ${S.players.length < Games[S.game].min
-    ? `<div class="lobby-alert" role="status"><span class="alert-mark" aria-hidden="true">!</span><p>Not enough players yet<small>${Games[S.game].name} needs ${Games[S.game].min} players. You have ${S.players.length} — invite ${Games[S.game].min - S.players.length} more to start.</small></p></div>`
-    : `<p class="wait">${S.players.length} players in the room. You're ready to start!</p>`}
   ${S.me.host
-    ? `<button class="go" data-a="start" ${S.players.length < Games[S.game].min ? 'disabled' : ''}>${S.players.length < Games[S.game].min ? `Waiting for ${Games[S.game].min - S.players.length} more players` : 'Start game'}</button>`
-    : '<p class="wait">Waiting for the host to start…</p>'}<button class="leave-link" data-a="leave">Leave game</button>`;
+    ? `<button class="go" data-a="start" ${short ? 'disabled' : ''}>${short ? `Waiting for ${short} more player${short === 1 ? '' : 's'}` : 'Start game'}</button>`
+    : `<p class="wait">${short ? `Waiting for ${short} more player${short === 1 ? '' : 's'}` : 'Waiting for the host to start…'}</p>`}
+  <div class="gamehead"><h2>Rules <small class="hostnote">(Host only)</small></h2><button class="textlink" data-a="howto">How to play</button></div><div class="card">${Games[S.game].rules(S.settings, off)}</div><button class="leave-link" data-a="leave">Leave game</button>`;
 }
-// ---- Host-only tools are labelled "(Host only)" and need a second tap to confirm.
-const HOST_ACTIONS = new Set(['start', 'kick', 'force', 'tally', 'lobby', 'more', 'next']);
+function showQR() {
+  const qr = qrcode(0, 'M');
+  qr.addData(`${location.origin}/?room=${S.code}`);
+  qr.make();
+  const el = document.createElement('div');
+  el.className = 'qr';
+  el.innerHTML = `${qr.createSvgTag({ cellSize: 8, margin: 32, scalable: true })}<b>${esc(S.code)}</b><p>Scan to join</p><button class="textlink">Close</button>`;
+  el.onclick = () => el.remove();
+  document.body.append(el);
+}
+// ---- Host-only tools are labelled "(Host only)" and need a second tap to confirm. So does leaving.
+const HOST_ACTIONS = new Set(['start', 'kick', 'force', 'tally', 'lobby', 'more', 'next', 'end']);
 const NO_CONFIRM = new Set(['start', 'lobby', 'next']);   // these work with a single tap; every other host action asks for a second tap
 let armed = null, armTimer;
 const hostKey = b => (b.dataset.a || b.dataset.d) + ':' + (b.dataset.id || '');
 function markHost() {
   document.querySelectorAll('button[data-a],button[data-d]').forEach(b => {
-    if (!HOST_ACTIONS.has(b.dataset.a || b.dataset.d)) return;
-    b.dataset.host = '';
+    const leaving = b.dataset.a === 'leave';
+    if (!leaving && !HOST_ACTIONS.has(b.dataset.a || b.dataset.d)) return;
+    if (!leaving) b.dataset.host = '';
     if (b.dataset.label === undefined) b.dataset.label = b.innerHTML;
     const on = !!armed && Date.now() < armed.until && hostKey(b) === armed.key;
     b.classList.toggle('armed', on);
-    const text = on ? 'Confirm Host Action' : b.dataset.label;
+    const text = on ? (leaving ? 'Tap again to leave' : 'Confirm Host Action') : b.dataset.label;
     if (b.innerHTML !== text) b.innerHTML = text;
   });
 }
 window.addEventListener('click', e => {
-  const b = e.target.closest?.('button[data-host]');
+  const b = e.target.closest?.('button[data-host],button[data-a=leave]');
   if (!b || NO_CONFIRM.has(b.dataset.a || b.dataset.d)) return;
   const key = hostKey(b);
   if (armed && armed.key === key && Date.now() < armed.until) { armed = null; clearTimeout(armTimer); return; }   // second tap: go ahead
@@ -202,6 +231,20 @@ window.addEventListener('click', e => {
   clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; markHost(); }, 3000);
   markHost();
 }, true);
+
+// ---- Keep the screen on during a game, so phones do not lock and drop out.
+let wake = null, waking = false;
+const inGame = () => !!S && !['lobby', 'over'].includes(S.phase) && !(S.game === 'imposter' && S.phase === 'reveal');
+async function stayAwake() {
+  if (!inGame()) { wake?.release().catch(() => {}); wake = null; return; }
+  if (waking || (wake && !wake.released) || document.hidden || !navigator.wakeLock) return;
+  waking = true;
+  try { wake = await navigator.wakeLock.request('screen'); } catch {} // e.g. low battery mode
+  waking = false;
+}
+// The browser drops the lock when the page is hidden, and some only grant it after a tap.
+document.addEventListener('visibilitychange', stayAwake);
+document.addEventListener('pointerup', stayAwake);
 
 // ---- Smooth, spam-proof game card arrows.
 let deckBusy = false, deckIdx = null, deckTimer;
@@ -229,6 +272,7 @@ document.addEventListener('keydown', e => {
 });
 
 function render() {
+  stayAwake();
   if (deckBusy || (S && window.Games[S.game]?.busy?.())) return; // never redraw mid-drag or mid-slide
   const now = S ? S.code + S.phase + S.round : '';
   if (now !== turn) { turn = now; chosen = null; if (S) Games[S.game].onTurn(S.phase); }
@@ -239,6 +283,9 @@ function render() {
   if (typing) return;
   const keep = $('#deck')?.scrollLeft, picked = S?.game !== shownGame;
   $('#app').innerHTML = !S ? home() : S.phase === 'lobby' ? lobby() : Games[S.game].play();
+  if (S && S.phase !== 'lobby') document.querySelector('.qr')?.remove();
+  // The host can call off a game in progress. Finished games already offer "Play again".
+  if (inGame() && S.me.host) $('#app').insertAdjacentHTML('beforeend', '<button data-a="end">Back to lobby</button>');
   const deck = $('#deck'), card = deck?.querySelector('[aria-pressed=true]');
   if (deck && card) {
     const mid = card.offsetLeft - (deck.clientWidth - card.offsetWidth) / 2;
@@ -256,12 +303,14 @@ document.addEventListener('click', async e => {
   if (b.dataset.pick) { chosen = b.dataset.pick; return render(); }
   const a = b.dataset.a;
   if (!a) return;
+  if (a === 'howto') return tutorial(Games[S.game].howto(), () => {}, true);
+  if (a === 'qr') return showQR();
   if (a === 'share') {
     const url = `${location.origin}/?room=${S.code}`;
     try {
       await navigator.clipboard.writeText(url);
       b.textContent = 'Link copied!';
-      setTimeout(() => { if (b.isConnected) b.textContent = 'Copy invite link'; }, 1800);
+      setTimeout(() => { if (b.isConnected) b.textContent = 'Copy link'; }, 1800);
     } catch {
       window.prompt('Copy this invite link:', url);
     }
