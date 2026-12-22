@@ -129,7 +129,7 @@ function play() {
       <div style="display:flex;gap:.5rem"><button data-page="${i - 1}" ${i ? '' : 'disabled'}>Back</button><button data-page="${i + 1}" ${i + 1 < S.boards.length ? '' : 'disabled'}>Next prompt</button></div>
       <p id="filled">${filled} of ${S.boards.length} boxes filled</p>
       <button id="submit" class="go sub ${filled === S.boards.length ? 'ready' : ''}" data-d="submit" ${filled === S.boards.length ? '' : 'disabled'}>Submit all answers</button>
-      ${me.host ? '<button data-a="force">End writing now</button>' : ''}`;
+      ${me.host ? (S.submitted ? '<button data-a="force">End writing now</button>' : '<p class="wait">Submit all your hints before ending the writing phase early.</p>') : ''}`;
   } else if (phase === 'guess') {
     const { board, result, locked } = S, writer = board.owner === me.id;
     const canMove = !writer && !result && locked == null;
