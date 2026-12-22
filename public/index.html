@@ -77,6 +77,12 @@ button.armed{background:var(--blood)!important;color:#fff!important;border-color
 .lobby-alert p{margin:0}.lobby-alert small{display:block;font-size:.82rem;font-weight:400}
 button.go:disabled{opacity:1;background:#d8cbb4;color:#51483d;border-color:#51483d;box-shadow:0 3px 0 #51483d}
 button.go:disabled::after{content:"";}
+/* Leaving is always available, but should never compete with the round's main action. */
+button.leave-link:not(.seat){display:block;width:auto;min-height:2.65rem;margin:1.1rem auto .15rem;padding:.35rem .85rem;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--ink);box-shadow:none;text-align:center;font-size:.82rem;font-weight:700;opacity:.58;transition:opacity .15s,background .15s,border-color .15s}
+button.leave-link:not(.seat):active{transform:none;box-shadow:none;opacity:1}
+button.leave-link:not(.seat):hover{opacity:1;background:#26201b08;border-color:#26201b30}
+button.leave-link:focus-visible{opacity:1;outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){button.leave-link{transition:none}}
 </style>
 <link rel="stylesheet" href="/games/mafia.css">
 <link rel="stylesheet" href="/games/countup.css">
@@ -161,7 +167,7 @@ function lobby() {
     : `<p class="wait">${S.players.length} players in the room. You're ready to start!</p>`}
   ${S.me.host
     ? `<button class="go" data-a="start" ${S.players.length < Games[S.game].min ? 'disabled' : ''}>${S.players.length < Games[S.game].min ? `Waiting for ${Games[S.game].min - S.players.length} more players` : 'Start game'}</button>`
-    : '<p class="wait">Waiting for the host to start…</p>'}<button data-a="leave">Leave room</button>`;
+    : '<p class="wait">Waiting for the host to start…</p>'}<button class="leave-link" data-a="leave">Leave room</button>`;
 }
 // ---- Host-only tools are labelled "(Host only)" and need a second tap to confirm.
 const HOST_ACTIONS = new Set(['start', 'kick', 'force', 'tally', 'lobby', 'more', 'next']);
