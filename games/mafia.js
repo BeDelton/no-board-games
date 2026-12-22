@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 const pick = a => a[randomInt(a.length)];
-const INTERMISSION_MS = 8000;
+const INTERMISSION_MS = 10000;
 const alive = g => g.players.filter(p => p.alive);
 
 export const defaults = () => ({ mafia: 1, detective: true, doctor: true, selfSave: true, reveal: true, tutorial: true });
