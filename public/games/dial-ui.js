@@ -50,13 +50,22 @@ const zones = () => {
 };
 // Final gauge: the needle sweeps across Poor to Amazing.
 function gauge() {
-  const solo = S.settings.solo;
-  const who = solo ? S.players.map(p => ['end' + p.id, p.max ? p.score / p.max * 100 : 0, p.name]) : [['endteam', S.max ? S.team / S.max * 100 : 0, '']];
+  const { players, me, settings } = S, solo = settings.solo;
+  const who = solo ? players.map(p => ['end' + p.id, p.max ? p.score / p.max * 100 : 0, p.name]) : [['endteam', S.max ? S.team / S.max * 100 : 0, '']];
   who.forEach(([k]) => { cur[k] = 0; });
   const svg = dial(null, who).replace(/<path d="M14 100[^>]*>/, m => m + zones());
-  const list = solo ? [...S.players].sort((a, b) => b.score / b.max - a.score / a.max).map(p => `<div>${esc(p.name)}: ${p.score} of ${p.max}</div>`).join('') : `<h2>${S.team} of ${S.max} points</h2>`;
-  const el = overlay('win', `<h1>How did you do?</h1><div style="width:min(22rem,90vw);margin:1rem 0">${svg}</div>${list}<button>Continue</button>`);
-  el.querySelector('button').onclick = endCut;
+  const top = Math.max(1, ...players.map(p => Math.max(p.hintPts, p.guessPts)));
+  const rows = [...players].sort((a, b) => b.hintPts + b.guessPts - (a.hintPts + a.guessPts)).map((p, i) => `<div class="dc-row" style="--d:${3.4 + i * .3}s">
+      <b class="dc-name">${esc(p.name)}<small>${p.hintPts + p.guessPts} total</small></b>
+      <span class="dc-bar hint" style="--w:${p.hintPts / top * 100}%"><i>${p.hintPts}</i></span>
+      <span class="dc-bar guess" style="--w:${p.guessPts / top * 100}%"><i>${p.guessPts}</i></span></div>`).join('');
+  const note = solo ? 'Hint points are what you earned as the writer. Guess points are what you earned guessing.'
+    : "Hint points are the team points scored on your hints. Guess points are the team points scored on everyone else's hints.";
+  overlay('gaugeover', `<div class="cutin"><h1>How did you do?</h1><div style="width:min(22rem,90vw);margin:0 auto">${svg}</div>
+    ${solo ? '' : `<h2 class="dc-fade" style="--d:2.6s">${S.team} of ${S.max} points</h2>`}
+    <div class="dc-fade" style="--d:3.2s"><div class="dc-legend"><span class="hint">Hint points</span><span class="guess">Guess points</span></div>${rows}<p class="dc-note">${note}</p></div>
+    <div class="dc-fade dc-end" style="--d:${3.6 + players.length * .3}s">${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host to play again.</p>'}<button data-a="leave">Leave game</button></div></div>`);
+  window.markHost?.();
 }
 const ends = b => `<div style="display:flex;justify-content:space-between;gap:1rem;font-weight:700"><span>← ${esc(b.left)}</span><span>${esc(b.right)} →</span></div>`;
 const clock = () => { const s = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
