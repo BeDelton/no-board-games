@@ -144,4 +144,7 @@ button.sub{filter:grayscale(1);opacity:.65;transition:filter .5s,opacity .5s}but
 .mafia-intermission b{font:1.1rem var(--slab)}
 .mafia-intermission span{font-size:.82rem}
 .mafia-intermission button{width:auto;min-width:10rem;margin:.35rem 0 0;text-align:center}
+.intermission-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:.35rem 0 0}
+.intermission-actions button{margin:0!important;min-width:0}
+.timer-toggle{background:var(--panel);color:var(--ink);border:var(--line);box-shadow:0 2px 0 var(--ink)}
 .dc-intermission,.mp-intermission{margin:.6rem 0;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
