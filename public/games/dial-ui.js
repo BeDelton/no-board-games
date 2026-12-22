@@ -77,6 +77,7 @@ function gauge() {
 }
 const ends = b => `<div style="display:flex;justify-content:space-between;gap:1rem;font-weight:700"><span>← ${esc(b.left)}</span><span>${esc(b.right)} →</span></div>`;
 const clock = () => { const s = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const intermissionClock = () => Math.max(0, Math.ceil(((S.advanceAt || Date.now()) - Date.now()) / 1000));
 
 function rules(s, off) {
   return `<label>Show tutorial<input type="checkbox" data-s="tutorial" ${s.tutorial ? 'checked' : ''} ${off}></label><label>Dial<select data-s="solo" ${off}><option value="0">Shared dial</option><option value="1" ${s.solo ? 'selected' : ''}>Solo dials</option></select></label>`;
@@ -120,7 +121,8 @@ function play() {
       body += result.rows
         ? result.rows.map(r => `<div class="dc-result">${name(r.id)}: +${r.pts}</div>`).join('') + `<div class="dc-result">${name(board.owner)} (hint): +${result.bonus}</div>`
         : `<h2 class="dc-result">+${result.pts} points</h2>`;
-      body += me.host ? `<button class="go" data-d="next">${S.index + 1 < S.total ? 'Next hint' : 'See final score'}</button>` : '<p>Waiting for the host.</p>';
+      body += `<p class="dc-intermission" id="intermission-clock" role="status">${S.index + 1 < S.total ? 'Next hint' : 'Final score'} in ${intermissionClock()}s</p>`;
+      body += me.host ? `<button class="go" data-d="next">${S.index + 1 < S.total ? 'Next hint now' : 'See final score now'}</button>` : '<p>Moving on automatically…</p>';
     } else {
       body += writer ? '<p>Your hint. Stay quiet while the others guess.</p>'
         : canMove ? '<p>Drag the red dial.</p><button class="go" data-d="lock">Lock in guess</button>' : '<p>Locked. Waiting for the others.</p>';
@@ -229,6 +231,11 @@ setInterval(() => {
   if (S?.game !== 'dial') return;
   // Refresh faster while a dial is moving.
   if (S.phase === 'guess' && !S.result && !dragging && !document.hidden && Date.now() - polled > 900) { polled = Date.now(); api('state'); }
+  if (S.phase === 'guess' && S.result) {
+    const el = $('#intermission-clock');
+    if (el) el.textContent = `${S.index + 1 < S.total ? 'Next hint' : 'Final score'} in ${intermissionClock()}s`;
+    return;
+  }
   if (S.phase !== 'write') return;
   const el = $('#clock');
   if (el) { const left = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); el.textContent = clock(); el.classList.toggle('urgent', left <= 3); el.classList.toggle('warning', left > 3 && left <= 10); }
