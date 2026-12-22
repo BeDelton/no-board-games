@@ -28,17 +28,37 @@ function dial(target, needles = [], live = false) {
   <path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--ink)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#2f4f86"/>${bands}${bars}
   <circle cx="100" cy="100" r="10" fill="#ff3b4e" stroke="#14213d" stroke-width="2"/></svg>`;
 }
-// Glide every needle and its name toward the latest position.
+// Animate only the live, draggable game dial. Tutorial artwork and the lobby
+// game-card illustration use separate CSS animations and are never touched here.
+let glideFrame = 0;
 function glide() {
-  document.querySelectorAll('.needle').forEach(n => {
+  glideFrame = 0;
+  const svg = document.querySelector('#dial');
+  if (document.hidden || S?.game !== 'dial' || !svg) return;
+
+  svg.querySelectorAll('.needle').forEach(n => {
     const k = n.dataset.k, v = Number(n.dataset.v);
     cur[k] += (v - cur[k]) * (k.startsWith('end') ? 0.03 : 0.1);
     n.setAttribute('transform', `rotate(${cur[k] * 1.8} 100 100)`);
-    const tag = n.parentNode.querySelector(`.tag[data-k="${k}"]`);
+    const tag = svg.parentNode.querySelector(`.tag[data-k="${k}"]`);
     if (tag) tag.setAttribute('transform', `translate(${xy(cur[k], Number(tag.dataset.r))})`);
   });
-  requestAnimationFrame(glide);
+
+  // No needles means there is nothing to animate; the DOM observer will
+  // restart this loop if a live dial is added later.
+  if (svg.querySelector('.needle')) glideFrame = requestAnimationFrame(glide);
 }
+function syncGlide() {
+  const shouldRun = !document.hidden && S?.game === 'dial' && document.querySelector('#dial .needle');
+  if (shouldRun && !glideFrame) glideFrame = requestAnimationFrame(glide);
+  if (!shouldRun && glideFrame) {
+    cancelAnimationFrame(glideFrame);
+    glideFrame = 0;
+  }
+}
+const glideObserver = new MutationObserver(syncGlide);
+glideObserver.observe(document.body, { childList: true, subtree: true });
+document.addEventListener('visibilitychange', syncGlide);
 const zones = () => {
   const names = ['Poor', 'Okay', 'Good', 'Amazing'];
   const arcs = names.map((t, i) => wedge(i * 25, i * 25 + 25, ['#e57373', '#ffb74d', '#4db6ac', '#b39ddb'][i])).join('');
@@ -226,7 +246,7 @@ document.addEventListener('click', e => {
   }
   else api(d, { n: S.index, at: local ?? S.dial ?? 50 });
 });
-requestAnimationFrame(glide);
+syncGlide();
 setInterval(() => {
   if (S?.game !== 'dial') return;
   // Refresh faster while a dial is moving.
