@@ -246,7 +246,8 @@ document.addEventListener('click', e => {
   }
   else api(d, { n: S.index, at: local ?? S.dial ?? 50 });
 });
-syncGlide();
+// The app's shared state is declared after game modules load. The observer
+// starts the loop after the first render, when that state is initialized.
 setInterval(() => {
   if (S?.game !== 'dial') return;
   // Refresh faster while a dial is moving.
