@@ -69,7 +69,7 @@ function guesser(g, me, n) {
 const clamp = v => Math.min(100, Math.max(0, Number(v) || 0));
 
 function advance(g) {
-  if (g.index + 1 >= g.queue.length) return Object.assign(g, { phase: 'over', round: g.round + 1, advanceAt: null });
+  if (g.index + 1 >= g.queue.length) return Object.assign(g, { phase: 'over', round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
   Object.assign(g, { index: g.index + 1, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
 }
 
