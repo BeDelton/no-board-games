@@ -92,7 +92,7 @@ function gauge() {
   overlay('gaugeover', `<div class="cutin"><h1>How did you do?</h1><div style="width:min(22rem,90vw);margin:0 auto">${svg}</div>
     ${solo ? '' : `<h2 class="dc-fade" style="--d:2.6s">${S.team} of ${S.max} points</h2>`}
     <div class="dc-fade" style="--d:3.2s">${awards}<div class="dc-legend"><span class="hint">Hint points</span><span class="guess">Guess points</span></div>${rows}<p class="dc-note">${note}</p></div>
-    <div class="dc-fade dc-end" style="--d:${3.6 + players.length * .3}s">${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host to play again.</p>'}<button data-a="leave">Leave game</button></div></div>`);
+    <div class="dc-fade dc-end" style="--d:${3.6 + players.length * .3}s">${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host to play again.</p>'}<button class="leave-link" data-a="leave">Leave game</button></div></div>`);
   window.markHost?.();
 }
 const ends = b => `<div style="display:flex;justify-content:space-between;gap:1rem;font-weight:700"><span>← ${esc(b.left)}</span><span>${esc(b.right)} →</span></div>`;
@@ -157,7 +157,7 @@ function play() {
     body = '<h2>Game over</h2>';
     if (me.host) body += '<button class="go" data-a="lobby">Play again</button>';
   }
-  return `<h1>Dead Center</h1>${body}<button data-a="leave">Leave game</button>`;
+  return `<h1>Dead Center</h1>${body}<button class="leave-link" data-a="leave">Leave game</button>`;
 }
 
 // Tutorial art: a small animated dial.
