@@ -31,8 +31,13 @@ function ballot() {
     const voted = p.alive && !waiting.includes(p.id);
     return `<button class="seat ${p.alive ? '' : 'dead'} ${voted ? 'voted' : ''}" style="left:${50 + r * Math.cos(a)}%;top:${50 + r * Math.sin(a)}%" data-pick="${p.id}" aria-pressed="${sel === p.id}" ${open ? '' : 'disabled'}><span>${voted ? '✓ ' : ''}${esc(p.name)}</span><i></i><span>${p.id === me.id ? 'you' : '&nbsp;'}</span></button>`;
   }).join('');
+  const waitingNames = players.filter(p => waiting.includes(p.id)).map(p => esc(p.name));
+  const status = waiting.length
+    ? `<div class="imp-vote-status" role="status" style="display:flex;flex-direction:column;gap:.15rem;align-items:center;text-align:center;margin:.65rem 0;padding:.65rem .8rem;border:var(--line);border-radius:.8rem;background:var(--panel)"><b>Waiting for ${waiting.length} ${waiting.length === 1 ? 'vote' : 'votes'}</b><span style="font-size:.82rem;overflow-wrap:anywhere">${waitingNames.join(' · ')}</span></div>`
+    : '<div class="imp-vote-status ready" role="status" style="display:flex;flex-direction:column;gap:.15rem;align-items:center;text-align:center;margin:.65rem 0;padding:.65rem .8rem;border:var(--line);border-radius:.8rem;background:#bfe3c9"><b>All votes are in</b><span>Revealing the result…</span></div>';
   return `<h2>${!me.alive ? 'You are out. Watch quietly.' : candidates ? 'Tie. Vote again between the tied players' : 'Talk it out, then vote'}</h2>
   <div class="circle ${n > 10 ? 'many' : ''}">${seats}</div>
+  ${status}
   ${me.alive ? `<button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Vote locked' : 'Lock in vote'}</button>` : ''}
   ${me.host ? '<button data-a="tally">Count votes now (if someone is away)</button>' : ''}`;
 }
@@ -76,6 +81,7 @@ document.addEventListener('pointerdown', e => { if (e.target.id === 'word') set(
 document.addEventListener('keydown', e => { if (isKey(e)) set(e.target, true); });
 document.addEventListener('keyup', e => { if (e.target.id === 'word') set(e.target, false); });
 document.addEventListener('contextmenu', e => { if (e.target.closest?.('#word')) e.preventDefault(); });
+
 
 const art = `<svg viewBox="0 0 160 100" aria-hidden="true"><path d="M18 44q62-30 124 0 4 30-24 30-20 0-38-14-18 14-38 14-28 0-24-30z" fill="#26201b"/><ellipse cx="55" cy="52" rx="14" ry="9" fill="#fffaf0"/><ellipse cx="105" cy="52" rx="14" ry="9" fill="#fffaf0"/><circle cx="58" cy="52" r="4.500" fill="#26201b"/><circle cx="102" cy="52" r="4.500" fill="#26201b"/><circle cx="132" cy="22" r="14" fill="#f2c14e" stroke="#26201b" stroke-width="3"/><text x="132" y="29" font-size="20" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">?</text></svg>`;
 return { art, name: 'Imposter', min: 3, blurb: 'Everyone knows a secret word except the imposter. Give clues and work out who is bluffing.', rules, play, onTurn };
