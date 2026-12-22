@@ -98,7 +98,7 @@ export default async function handler(req, res) {
         if (tick) tick(g, me, body);
         return view(g, me);
       });
-      return res.json({ state: state.state });
+      return res.json({ state });
     }
 
     const out = await update(code, async g => {
