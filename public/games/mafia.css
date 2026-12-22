@@ -19,7 +19,7 @@ button.seat{position:absolute;transform:translate(-50%,-50%);width:4.5rem;margin
 .seat.dead{opacity:.4}.seat.dead i{background-color:var(--blood)}.seat.dead span:first-child{text-decoration:line-through}
 .news{font-size:1.2rem;border-left:4px solid var(--blood);padding-left:.75rem}
 
-.tutorial{position:fixed;inset:-30vh 0;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1.5rem;text-align:center}
+.tutorial{position:fixed;inset:0;z-index:10;box-sizing:border-box;min-height:100vh;min-height:100dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1.5rem;text-align:center}
 .tutorial p{font-size:1.25rem;max-width:20rem;min-height:6rem;margin:0}.tutorial button{max-width:10rem;text-align:center}
 .scene{display:flex;gap:.8rem;height:5rem;align-items:center}
 .scene b{width:2rem;height:2rem;border-radius:50%;background:var(--ink)}
@@ -94,3 +94,28 @@ button.sub{filter:grayscale(1);opacity:.65;transition:filter .5s,opacity .5s}but
 .dc-note{font-size:.78rem;opacity:.85;text-align:center}
 .dc-end{display:flex;flex-direction:column;margin-top:1rem}.dc-end .go{position:static;width:100%;margin:.35rem 0}.dc-end button[data-a=leave]{width:100%;margin:.35rem 0}
 @media (prefers-reduced-motion:reduce){.dc-bar,.dc-row,.dc-fade{animation-duration:.01s}}
+
+/* Clear phase and action guidance for each player. */
+.mafia-phase{text-align:center;margin:.2rem 0 .7rem}
+.mafia-phase h1{margin:.15rem 0}
+.mafia-phase-kicker{font-size:.7rem;font-weight:800;letter-spacing:.14em;opacity:.7}
+.mafia-action,.mafia-progress{display:flex;flex-direction:column;gap:.2rem;align-items:center;text-align:center;border:var(--line);border-radius:.85rem;background:var(--panel);padding:.65rem .8rem;margin:.6rem 0}
+.mafia-action b,.mafia-progress b{font:1rem var(--slab)}
+.mafia-action span,.mafia-progress span{font-size:.86rem;line-height:1.35}
+.mafia-progress{background:var(--sun)}
+.mafia-progress small{font-size:.75rem;opacity:.8}
+@media (max-width:360px){.mafia-action,.mafia-progress{padding:.55rem}.mafia-action span{font-size:.8rem}}
+
+/* Shared countdown and reveal motion for Dead Center. */
+#clock.warning{display:table;margin:.2rem auto;padding:.15rem .8rem;border-radius:1rem;background:#ffdda0;transition:background .2s}
+#clock.urgent{display:table;margin:.2rem auto;padding:.15rem .8rem;border-radius:1rem;background:#f3b3a6;animation:dc-clock-pulse .55s ease-in-out infinite alternate}
+@keyframes dc-clock-pulse{to{transform:scale(1.1);box-shadow:0 0 0 .22rem #f3b3a688}}
+.dc-round-intro{animation:dc-round-in .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dc-round-in{from{opacity:0;transform:translateY(-.6rem)}to{opacity:1;transform:none}}
+.dc-result{animation:dc-result-in .48s cubic-bezier(.2,.8,.2,1) both}
+.dc-result:nth-of-type(2){animation-delay:.12s}.dc-result:nth-of-type(3){animation-delay:.24s}.dc-result:nth-of-type(4){animation-delay:.36s}
+@keyframes dc-result-in{from{opacity:0;transform:translateY(.55rem) scale(.96)}to{opacity:1;transform:none}}
+.cut.gaugeover .cutin{animation:dc-finish-in .65s cubic-bezier(.2,.8,.2,1) both}
+.cut.gaugeover .cutin:before{content:"";position:fixed;z-index:-1;pointer-events:none;inset:-25vh -10vw;opacity:0;background-image:radial-gradient(ellipse,#ffb74d 0 2px,transparent 3px),radial-gradient(ellipse,#7fa8e8 0 2px,transparent 3px),radial-gradient(ellipse,#bfe3c9 0 2px,transparent 3px);background-size:73px 91px,97px 83px,61px 107px;animation:mp-confetti 2.8s ease-out both}
+@keyframes dc-finish-in{from{opacity:0;transform:translateY(1rem) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#clock.urgent,.dc-round-intro,.dc-result,.cut.gaugeover .cutin,.cut.gaugeover .cutin:before{animation:none!important}}
