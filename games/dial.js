@@ -95,7 +95,11 @@ export const actions = {
     if (g.phase === 'write' && Date.now() >= g.deadline + 3000) finishWriting(g);
     if (g.phase === 'guess' && g.result && !g.paused && g.advanceAt && Date.now() >= g.advanceAt) advance(g);
   },
-  force(g) { if (g.phase === 'write') finishWriting(g); },
+  force(g) {
+    if (g.phase !== 'write') return;
+    if (!g.boards.some(b => b.hint)) fail('No hints have been submitted yet. Submit your hints before ending the writing phase.');
+    finishWriting(g);
+  },
   move(g, me, { at, n }) {
     guesser(g, me, n);
     if (!g.settings.solo) g.dial = clamp(at);
