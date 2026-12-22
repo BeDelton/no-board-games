@@ -66,6 +66,12 @@ input:disabled,select:disabled{opacity:.55}
 .arrow{width:2.6rem;height:2.6rem;min-height:0;margin:0;padding:0;border-radius:50%;text-align:center;font:1.8rem/1 var(--slab);display:grid;place-items:center}
 .blurb,.wait{opacity:.85;margin:.3rem 0 .8rem}
 #err{color:var(--blood);font-weight:700;min-height:1.5em}
+button[data-host]::after{content:" (Host only)";font-size:.72em;font-weight:400;opacity:.85}
+.roster button[data-host]::after,button.armed::after{content:""}
+button.armed{background:var(--blood)!important;color:#fff!important;border-color:var(--ink);animation:armpulse .7s ease-in-out infinite alternate}
+@keyframes armpulse{from{box-shadow:0 3px 0 var(--ink),0 0 0 0 #b8232f66}to{box-shadow:0 3px 0 var(--ink),0 0 0 .5rem #b8232f00}}
+.roster button.armed{font-size:.75rem}
+.hostnote{font:400 .75rem "Atkinson Hyperlegible",system-ui,sans-serif;opacity:.8}
 </style>
 <link rel="stylesheet" href="/games/mafia.css">
 <link rel="stylesheet" href="/games/countup.css">
@@ -123,7 +129,7 @@ async function api(action, data = {}) {
     if (/No room|not in this room/.test(e.message)) leave();
   }
 }
-function leave() { history.replaceState(null, '', '/'); session = S = null; last = ''; store.set(null); render(); }
+function leave() { history.replaceState(null, '', '/'); document.querySelectorAll('.cut,.tutorial,.sky').forEach(e => e.remove()); session = S = null; last = ''; store.set(null); render(); }
 
 function home() {
   const code = esc(new URLSearchParams(location.search).get('room') || '');
@@ -138,17 +144,69 @@ function lobby() {
   return `<p class="eyebrow">Room code</p><div class="code" aria-label="Room code ${S.code}">${[...S.code].map(c => `<b>${c}</b>`).join('')}</div>
   <button data-a="share" style="text-align:center">Copy invite link</button>
   <h2>In the room · ${S.players.length}</h2><ul class="roster">${S.players.map((p, i) => `<li><span class="who" style="background:${tint(i)}">${esc([...p.name][0].toUpperCase())}</span><span class="name">${esc(p.name)}</span>${p.host ? '<small>HOST</small>' : ''}${S.me.host && !p.host ? `<button data-a="kick" data-id="${p.id}" aria-label="Kick ${esc(p.name)}">Kick</button>` : ''}</li>`).join('')}</ul>
-  <div class="gamehead"><h2>Game</h2><span><button class="arrow" data-arrow="-1" aria-label="Previous game">&#8249;</button><button class="arrow" data-arrow="1" aria-label="Next game">&#8250;</button></span></div>
+  <div class="gamehead"><h2>Game <small class="hostnote">(Host only)</small></h2><span><button class="arrow" data-arrow="-1" aria-label="Previous game">&#8249;</button><button class="arrow" data-arrow="1" aria-label="Next game">&#8250;</button></span></div>
   <div class="deckwrap">
   <div class="deck" id="deck" role="listbox" aria-label="Games">${Object.entries(Games).map(([id, g]) => `<button class="gcard" role="option" data-game="${id}" aria-pressed="${id === S.game}" aria-selected="${id === S.game}">
     <span class="gtop"><b>${esc(g.name)}</b><small>${g.min}+ players</small></span><span class="gart">${gameCardArt(id, g)}</span><span class="gtext">${esc(g.blurb || gameCardBlurb(id))}</span></button>`).join('')}
     ${Object.values(Games).some(g => /match ?point/i.test(g.name)) ? '' : `<button class="gcard" aria-disabled="true"><span class="gtop"><b>Match Point</b><small>3+ players</small></span><span class="gart">${gameCardArt('matchpoint')}</span><span class="gtext">${gameCardBlurb('matchpoint')}</span></button>`}
     <div class="gcard soon" aria-disabled="true"><span class="gtop"><b>Coming soon</b></span><span class="gart"><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="80" cy="50" r="34" fill="none" stroke="#26201b" stroke-width="3" stroke-dasharray="7 7"/><text x="80" y="66" font-size="44" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">?</text></svg></span><span class="gtext">Secret roles, hidden teams and sneaky votes.</span></div></div></div>
-  <h2>Rules · ${esc(Games[S.game].name)}</h2><div class="card">${Games[S.game].rules(S.settings, off)}</div>
+  <h2>Rules · ${esc(Games[S.game].name)} <small class="hostnote">(Host only)</small></h2><div class="card">${Games[S.game].rules(S.settings, off)}</div>
   ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p class="wait">Waiting for the host to start…</p>'}<button data-a="leave">Leave room</button>`;
 }
+// ---- Host-only tools are labelled "(Host only)" and need a second tap to confirm.
+const HOST_ACTIONS = new Set(['start', 'kick', 'force', 'tally', 'lobby', 'more', 'next']);
+const NO_CONFIRM = new Set([]);   // add an action name here to let it work with a single tap
+let armed = null, armTimer;
+const hostKey = b => (b.dataset.a || b.dataset.d) + ':' + (b.dataset.id || '');
+function markHost() {
+  document.querySelectorAll('button[data-a],button[data-d]').forEach(b => {
+    if (!HOST_ACTIONS.has(b.dataset.a || b.dataset.d)) return;
+    b.dataset.host = '';
+    if (b.dataset.label === undefined) b.dataset.label = b.innerHTML;
+    const on = !!armed && Date.now() < armed.until && hostKey(b) === armed.key;
+    b.classList.toggle('armed', on);
+    const text = on ? 'Confirm Host Action' : b.dataset.label;
+    if (b.innerHTML !== text) b.innerHTML = text;
+  });
+}
+window.addEventListener('click', e => {
+  const b = e.target.closest?.('button[data-host]');
+  if (!b || NO_CONFIRM.has(b.dataset.a || b.dataset.d)) return;
+  const key = hostKey(b);
+  if (armed && armed.key === key && Date.now() < armed.until) { armed = null; clearTimeout(armTimer); return; }   // second tap: go ahead
+  e.stopImmediatePropagation(); e.preventDefault();                                                              // first tap: just arm it
+  armed = { key, until: Date.now() + 3000 };
+  clearTimeout(armTimer); armTimer = setTimeout(() => { armed = null; markHost(); }, 3000);
+  markHost();
+}, true);
+
+// ---- Smooth, spam-proof game card arrows.
+let deckBusy = false, deckIdx = null, deckTimer;
+function slide(dir) {
+  const d = $('#deck');
+  if (!d) return;
+  const cards = [...d.querySelectorAll('.gcard')], mid = c => c.offsetLeft + c.offsetWidth / 2;
+  if (deckIdx === null) deckIdx = cards.reduce((best, c, i) => Math.abs(mid(c) - d.scrollLeft - d.clientWidth / 2) < Math.abs(mid(cards[best]) - d.scrollLeft - d.clientWidth / 2) ? i : best, 0);
+  deckIdx = Math.max(0, Math.min(cards.length - 1, deckIdx + dir));
+  const c = cards[deckIdx];
+  deckBusy = true; d.style.scrollSnapType = 'none';      // no redraws and no snapping while sliding
+  d.scrollTo({ left: c.offsetLeft - (d.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
+  clearTimeout(deckTimer);
+  deckTimer = setTimeout(() => { d.style.scrollSnapType = ''; deckIdx = null; deckBusy = false; last = ''; render(); }, 450);
+}
+
+// ---- Enter on the home screen: name, then room code, then into the room.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || !['name', 'code'].includes(e.target.id)) return;
+  e.preventDefault();
+  const name = $('#name'), code = $('#code');
+  if (!name.value.trim()) return name.focus();
+  if (e.target.id === 'name' && !code.value.trim()) return code.focus();
+  $('[data-a=join]').click();
+});
+
 function render() {
-  if (S && window.Games[S.game]?.busy?.()) return; // never redraw mid-drag
+  if (deckBusy || (S && window.Games[S.game]?.busy?.())) return; // never redraw mid-drag or mid-slide
   const now = S ? S.code + S.phase + S.round : '';
   if (now !== turn) { turn = now; chosen = null; if (S) Games[S.game].onTurn(S.phase); }
   const key = JSON.stringify([S, chosen]);
@@ -165,11 +223,12 @@ function render() {
     else { deck.scrollLeft = keep; if (picked) deck.scrollTo({ left: mid, behavior: 'smooth' }); }
   }
   shownGame = S?.game;
+  markHost();
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.arrow) { const d = $('#deck'), c = d.querySelector('.gcard'); return d.scrollBy({ left: b.dataset.arrow * (c.offsetWidth + 14), behavior: 'smooth' }); }
+  if (b.dataset.arrow) return slide(Number(b.dataset.arrow));
   if (b.dataset.game) return S.me.host && b.dataset.game !== S.game ? api('choose', { game: b.dataset.game }) : null;
   if (b.dataset.pick) { chosen = b.dataset.pick; return render(); }
   const a = b.dataset.a;
