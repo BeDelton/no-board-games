@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 const PAIRS = 'Hot/Cold,Cheap/Expensive,Quiet/Loud,Boring/Exciting,Healthy/Unhealthy,Useless/Useful,Scary/Cute,Old/New,Soft/Hard,Underrated/Overrated,Casual/Fancy,Easy/Difficult,Common/Rare,Bad gift/Great gift,Slow/Fast,Smells bad/Smells great,Childish/Grown-up,Safe/Dangerous,Small talk/Deep talk,Snack/Meal,Weird/Normal,Forgettable/Memorable,Relaxing/Stressful,Villain/Hero'.split(',');
 const WRITE_MS = 5 * 60 * 1000;
+const INTERMISSION_MS = 8000;
 
 export const defaults = () => ({ solo: false, tutorial: true });
 export const clean = s => ({ solo: !!Number(s.solo), tutorial: !!s.tutorial });
@@ -46,6 +47,7 @@ function reveal(g) {
     if (writer) writer.hintPts = (writer.hintPts || 0) + pts;
     g.players.forEach(p => { if (p.id !== b.owner) p.guessPts = (p.guessPts || 0) + pts; });
     g.result = { pts };
+    g.advanceAt = Date.now() + INTERMISSION_MS;
     return;
   }
   let bonus = 0;
@@ -57,6 +59,7 @@ function reveal(g) {
   });
   if (writer) { writer.score += bonus; writer.hintPts = (writer.hintPts || 0) + bonus; }
   g.result = { rows, bonus };
+  g.advanceAt = Date.now() + INTERMISSION_MS;
 }
 
 function guesser(g, me, n) {
@@ -64,6 +67,11 @@ function guesser(g, me, n) {
   if (g.queue[g.index].owner === me.id) fail('You wrote this hint, so the others guess.');
 }
 const clamp = v => Math.min(100, Math.max(0, Number(v) || 0));
+
+function advance(g) {
+  if (g.index + 1 >= g.queue.length) return Object.assign(g, { phase: 'over', round: g.round + 1, advanceAt: null });
+  Object.assign(g, { index: g.index + 1, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1, advanceAt: null });
+}
 
 export const actions = {
   // Everyone hands in all of their hints at once. A few seconds of grace lets a last-second auto-submit through.
@@ -78,7 +86,10 @@ export const actions = {
     if (g.players.every(p => g.submitted[p.id])) finishWriting(g);
   },
   // A few seconds of grace after the timer lets everyone's automatic last-second submit arrive first.
-  tick(g) { if (g.phase === 'write' && Date.now() >= g.deadline + 3000) finishWriting(g); },
+  tick(g) {
+    if (g.phase === 'write' && Date.now() >= g.deadline + 3000) finishWriting(g);
+    if (g.phase === 'guess' && g.result && g.advanceAt && Date.now() >= g.advanceAt) advance(g);
+  },
   force(g) { if (g.phase === 'write') finishWriting(g); },
   move(g, me, { at, n }) {
     guesser(g, me, n);
@@ -95,9 +106,7 @@ export const actions = {
   tally(g) { reveal(g); },
   next(g, me) {
     if (g.host !== me.id) fail('Only the host can do that.');
-    if (g.phase !== 'guess' || !g.result) return;
-    if (g.index + 1 >= g.queue.length) return Object.assign(g, { phase: 'over', round: g.round + 1 });
-    Object.assign(g, { index: g.index + 1, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1 });
+    if (g.phase === 'guess' && g.result) advance(g);
   }
 };
 
@@ -115,7 +124,7 @@ export function view(g, me) {
   if (g.phase === 'guess') {
     const b = g.queue[g.index];
     Object.assign(out, {
-      index: g.index, total: g.queue.length, team: g.team, dial: g.settings.solo ? null : g.dial,
+      advanceAt: g.advanceAt || null, index: g.index, total: g.queue.length, team: g.team, dial: g.settings.solo ? null : g.dial,
       board: { ...b, target: g.result || b.owner === me.id ? b.target : null },
       locked: g.guesses[me.id] ?? null, live: g.settings.solo && b.owner === me.id ? { ...g.live, ...g.guesses } : null, result: g.result
     });
