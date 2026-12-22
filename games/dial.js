@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 const PAIRS = 'Hot/Cold,Cheap/Expensive,Quiet/Loud,Boring/Exciting,Healthy/Unhealthy,Useless/Useful,Scary/Cute,Old/New,Soft/Hard,Underrated/Overrated,Casual/Fancy,Easy/Difficult,Common/Rare,Bad gift/Great gift,Slow/Fast,Smells bad/Smells great,Childish/Grown-up,Safe/Dangerous,Small talk/Deep talk,Snack/Meal,Weird/Normal,Forgettable/Memorable,Relaxing/Stressful,Villain/Hero'.split(',');
 const WRITE_MS = 5 * 60 * 1000;
-const INTERMISSION_MS = 8000;
+const INTERMISSION_MS = 10000;
 
 export const defaults = () => ({ solo: false, tutorial: true });
 export const clean = s => ({ solo: !!Number(s.solo), tutorial: !!s.tutorial });
