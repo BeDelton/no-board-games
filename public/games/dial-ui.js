@@ -122,7 +122,7 @@ function play() {
         ? result.rows.map(r => `<div class="dc-result">${name(r.id)}: +${r.pts}</div>`).join('') + `<div class="dc-result">${name(board.owner)} (hint): +${result.bonus}</div>`
         : `<h2 class="dc-result">+${result.pts} points</h2>`;
       body += `<p class="dc-intermission" id="intermission-clock" role="status">${S.paused ? 'Paused' : (S.index + 1 < S.total ? 'Next hint' : 'Final score') + ' in'} ${intermissionClock()}s</p>`;
-      body += me.host ? `<div class="intermission-actions"><button class="go" data-d="next">${S.index + 1 < S.total ? 'Next hint now' : 'See final score now'}</button><button class="timer-toggle" data-d="pause" aria-pressed="${!!S.paused}">${S.paused ? '▶ Resume timer' : 'Ⅱ Pause timer'}</button></div>` : '<p>Moving on automatically…</p>'; 
+      body += me.host ? `<div class="intermission-actions"><button class="go" data-d="next">${S.index + 1 < S.total ? 'Next hint now' : 'See final score now'}</button><button class="timer-toggle" data-d="pause" aria-pressed="${!!S.paused}">${S.paused ? 'Resume timer' : 'Pause timer'}</button></div>` : '<p>Moving on automatically…</p>'; 
     } else {
       body += writer ? '<p>Your hint. Stay quiet while the others guess.</p>'
         : canMove ? '<p>Drag the red dial.</p><button class="go" data-d="lock">Lock in guess</button>' : '<p>Locked. Waiting for the others.</p>';
