@@ -1,5 +1,5 @@
 (window.Games ||= {}).dial = (() => {
-let local = null, dragging = false, ticked = 0, sentAt = 0, polled = 0, autoSent = false, sending = false;
+let local = null, dragging = false, ticked = 0, sentAt = 0, polled = 0, autoSent = false, sending = false, lastDialIndex = null;
 const cur = {};
 const drafts = {};
 
@@ -105,6 +105,10 @@ function rules(s, off) {
 
 function play() {
   const { phase, me, players, settings } = S;
+  if (phase === 'guess' && settings.solo && lastDialIndex !== S.index) {
+    players.forEach(p => { delete cur[p.id]; });
+    lastDialIndex = S.index;
+  }
   const name = id => esc(players.find(p => p.id === id)?.name || 'Someone');
   let body = '';
   if (phase === 'write' && (S.submitted || sending)) {
@@ -188,6 +192,7 @@ function onTurn(phase) {
   local = null; dragging = false;
   if (phase === 'write') Object.keys(drafts).forEach(k => delete drafts[k]);
   Object.keys(cur).forEach(k => delete cur[k]);
+  lastDialIndex = null;
   autoSent = false;
   if (phase === 'write' && S.settings.tutorial) tutorial(S.settings.solo ? SOLO : SHARED, () => {});
   if (phase === 'over') gauge();
