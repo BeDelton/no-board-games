@@ -23,7 +23,7 @@ function play() {
       <div class="end-stat"><b>${lives}/${maxLives}</b><span>Lives left</span></div>
     </div>`;
     return `<section class="end-board cu-end"><p class="eyebrow">Count Em' Up · Game complete</p><h1>${S.won ? 'You made it!' : 'Out of lives'}</h1><h2>${S.won ? 'The whole stack is cleared.' : 'The team ran out of lives.'}</h2>${hearts(lives, maxLives)}${stats}
-    ${next}${me.host ? `<button ${next ? '' : 'class="go" '}data-a="lobby">Play again</button>` : `<p class="wait">${S.canMore ? 'The host can keep going or start over.' : 'Waiting for the host.'}</p>`}<button data-a="leave">Leave game</button></section>`;
+    ${next}${me.host ? `<button ${next ? '' : 'class="go" '}data-a="lobby">Play again</button>` : `<p class="wait">${S.canMore ? 'The host can keep going or start over.' : 'Waiting for the host.'}</p>`}<button class="leave-link" data-a="leave">Leave game</button></section>`;
   }
   const others = players.filter(p => p.id !== me.id).map(p => `<div class="cu-player">${esc(p.name)}<br>${p.count ? '<i></i>'.repeat(p.count) : 'done'}</div>`).join('');
   const top = pile[pile.length - 1];
@@ -42,7 +42,7 @@ function play() {
   <div class="cu-pile">${top ? stack + card(top.card, 'top') : '<div class="cu-card top cu-empty">Play cards here</div>'}</div>
   <p style="text-align:center">${top ? `${name(top.by)} played ${top.card}` : 'Nobody has played yet'}</p>
   ${n ? `<div class="cu-hand">${hand}</div><p class="cu-action" role="status">${action}</p>` : '<p class="cu-action" role="status"><b>Your cards are all played.</b> Wait for the others.</p>'}
-  <button data-a="leave">Leave game</button>`;
+  <button class="leave-link" data-a="leave">Leave game</button>`;
 }
 
 const lvl = n => `<div style="text-align:center;font-weight:700">Level ${n}<div class="cu-row small" style="margin-top:.3rem">${Array.from({ length: n }, () => card('', 'back')).join('')}</div></div>`;
