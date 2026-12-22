@@ -7,7 +7,7 @@ function rules(s, off) {
   <label>Show tutorial<input type="checkbox" data-s="tutorial" ${s.tutorial ? 'checked' : ''} ${off}></label>`;
 }
 const clock = () => { const s = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const intermissionClock = () => Math.max(0, Math.ceil(((S.advanceAt || Date.now()) - Date.now()) / 1000));
+const intermissionClock = () => Math.max(0, Math.ceil((S.paused ? (S.advanceRemaining || 0) : (S.advanceAt || Date.now()) - Date.now()) / 1000));
 
 function play() {
   const { phase, me, players, n, total } = S;
@@ -43,8 +43,8 @@ function play() {
     return `${head}<div class="mp-prompt mp-round-intro" style="font-size:1.4rem">${esc(S.prompt)}</div>${cards}
     ${silent.length ? `<p>No answer: ${silent.map(name).join(', ')}</p>` : ''}
     <h2>Scores</h2><ul class="roster">${[...players].sort((a, b) => b.score - a.score).map(p => `<li><span class="name">${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ul>
-    <p class="mp-intermission" id="intermission-clock" role="status">${n + 1 < total ? 'Next round' : 'Final scores'} in ${intermissionClock()}s</p>
-    ${me.host ? `<button class="go" data-d="next" style="animation:mpin .5s ${delay}s both">${n + 1 < total ? 'Next round now' : 'See final scores now'}</button>` : '<p class="wait">Moving on automatically…</p>'}<button data-a="leave">Leave game</button>`;
+    <p class="mp-intermission" id="intermission-clock" role="status">${S.paused ? 'Paused' : (n + 1 < total ? 'Next round' : 'Final scores') + ' in'} ${intermissionClock()}s</p>
+    ${me.host ? `<div class="intermission-actions"><button class="go" data-d="next" style="animation:mpin .5s ${delay}s both">${n + 1 < total ? 'Next round now' : 'See final scores now'}</button><button class="timer-toggle" data-d="pause" aria-pressed="${!!S.paused}">${S.paused ? '▶ Resume timer' : 'Ⅱ Pause timer'}</button></div>` : '<p class="wait">Moving on automatically…</p>'}<button data-a="leave">Leave game</button>`;
   }
   const ranked = [...players].sort((a, b) => b.score - a.score);
   const high = ranked[0]?.score ?? 0;
@@ -103,7 +103,7 @@ setInterval(() => {
   if (S?.game !== 'matchpoint') return;
   if (S.phase === 'reveal') {
     const el = $('#intermission-clock');
-    if (el) el.textContent = `${S.n + 1 < S.total ? 'Next round' : 'Final scores'} in ${intermissionClock()}s`;
+    if (el) el.textContent = `${S.paused ? 'Paused' : (S.n + 1 < S.total ? 'Next round' : 'Final scores') + ' in'} ${intermissionClock()}s`;
     return;
   }
   if (S.phase !== 'answer') return;
