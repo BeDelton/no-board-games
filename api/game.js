@@ -53,7 +53,7 @@ const actions = {
     g.players.forEach(p => Object.assign(p, { alive: true, role: null, notes: [] }));
   }
 };
-const hostOnly = ['kick', 'choose', 'settings', 'start', 'force', 'tally', 'lobby'];
+const hostOnly = ['kick', 'choose', 'settings', 'start', 'force', 'tally', 'lobby', 'next'];
 
 // Read the room, change it, and write it back only if nobody else changed it in between.
 // That is two database round trips (the old lock took five) and players never wait in line.
@@ -92,9 +92,13 @@ export default async function handler(req, res) {
     const load = async () => JSON.parse(await redis('GET', 'room:' + code) || 'null') || fail('No room with that code.');
 
     if (action === 'state') {
-      const g = await load();
-      const me = g.players.find(p => p.token === token) || fail('You are not in this room.');
-      return res.json({ state: view(g, me) });
+      const state = await update(code, async g => {
+        const me = g.players.find(p => p.token === token) || fail('You are not in this room.');
+        const tick = gameOf(g).actions.tick;
+        if (tick) tick(g, me, body);
+        return view(g, me);
+      });
+      return res.json({ state: state.state });
     }
 
     const out = await update(code, async g => {
