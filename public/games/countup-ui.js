@@ -18,7 +18,7 @@ function play() {
     const cleared = S.won ? level : Math.max(0, level - 1);
     const next = S.canMore && me.host ? `<button class="go" data-a="more">Keep going to level ${level + 1}</button>` : '';
     const stats = `<div class="end-stats">
-      <div class="end-stat"><b>${S.played || 0}</b><span>Cards played</span></div>
+      <div class="end-stat"><b>${S.played || 0}</b><span>Cards played this level</span></div>
       <div class="end-stat"><b>${cleared}</b><span>Levels cleared</span></div>
       <div class="end-stat"><b>${lives}/${maxLives}</b><span>Lives left</span></div>
     </div>`;
