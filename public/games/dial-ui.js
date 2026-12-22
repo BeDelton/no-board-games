@@ -63,10 +63,10 @@ function gauge() {
   const bestGuess = Math.max(0, ...players.map(p => p.guessPts));
   const hintLeaders = players.filter(p => p.hintPts === bestHint && bestHint > 0).map(p => esc(p.name)).join(', ');
   const guessLeaders = players.filter(p => p.guessPts === bestGuess && bestGuess > 0).map(p => esc(p.name)).join(', ');
-  const awards = \`<div class="end-awards">
-    <div><small>Best hint writer</small><b>\${hintLeaders || 'Everyone'}</b><span>\${bestHint} hint points</span></div>
-    <div><small>Sharpest guesser</small><b>\${guessLeaders || 'Everyone'}</b><span>\${bestGuess} guess points</span></div>
-  </div>\`;
+  const awards = `<div class="end-awards">
+    <div><small>Best hint writer</small><b>${hintLeaders || 'Everyone'}</b><span>${bestHint} hint points</span></div>
+    <div><small>Sharpest guesser</small><b>${guessLeaders || 'Everyone'}</b><span>${bestGuess} guess points</span></div>
+  </div>`;
   const note = solo ? 'Hint points are what you earned as the writer. Guess points are what you earned guessing.'
     : "Hint points are the team points scored on your hints. Guess points are the team points scored on everyone else's hints.";
   overlay('gaugeover', `<div class="cutin"><h1>How did you do?</h1><div style="width:min(22rem,90vw);margin:0 auto">${svg}</div>
