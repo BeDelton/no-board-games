@@ -56,9 +56,11 @@ function reveal(g) {
 }
 
 function advance(g) {
-  if (g.n + 1 >= g.total) return Object.assign(g, { phase: 'over', round: g.round + 1, advanceAt: null });
+  if (g.n + 1 >= g.total) return Object.assign(g, { phase: 'over', round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
   g.n++;
   g.advanceAt = null;
+  g.advanceRemaining = null;
+  g.paused = false;
   openRound(g);
 }
 
@@ -74,9 +76,15 @@ export const actions = {
   // A few seconds of grace after the timer lets everyone's automatic last-second answer arrive first.
   tick(g) {
     if (g.phase === 'answer' && Date.now() >= g.deadline + 3000) reveal(g);
-    if (g.phase === 'reveal' && g.advanceAt && Date.now() >= g.advanceAt) advance(g);
+    if (g.phase === 'reveal' && !g.paused && g.advanceAt && Date.now() >= g.advanceAt) advance(g);
   },
   force(g) { reveal(g); },
+  pause(g, me) {
+    if (g.host !== me.id) fail('Only the host can do that.');
+    if (g.phase !== 'reveal') return;
+    if (g.paused) { g.advanceAt = Date.now() + Math.max(0, g.advanceRemaining || 0); g.advanceRemaining = null; g.paused = false; }
+    else if (g.advanceAt) { g.advanceRemaining = Math.max(0, g.advanceAt - Date.now()); g.advanceAt = null; g.paused = true; }
+  },
   next(g, me) {
     if (g.host !== me.id) fail('Only the host can do that.');
     if (g.phase !== 'reveal') return;
@@ -93,6 +101,6 @@ export function view(g, me) {
     players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, score: p.score || 0, locked: playing && !!g.answers?.[p.id] }))
   };
   if (g.phase === 'answer') Object.assign(out, { prompt: g.prompt, deadline: g.deadline });
-  if (g.phase === 'reveal') Object.assign(out, { prompt: g.prompt, result: g.result, advanceAt: g.advanceAt || null });
+  if (g.phase === 'reveal') Object.assign(out, { prompt: g.prompt, result: g.result, advanceAt: g.advanceAt || null, advanceRemaining: g.advanceRemaining ?? null, paused: !!g.paused });
   return out;
 }
