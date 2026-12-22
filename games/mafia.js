@@ -6,7 +6,7 @@ const INTERMISSION_MS = 10000;
 const alive = g => g.players.filter(p => p.alive);
 
 export const defaults = () => ({ mafia: 1, detective: true, doctor: true, selfSave: true, reveal: true, tutorial: true });
-export const clean = s => ({ mafia: Math.min(5, Math.max(1, Number(s.mafia) || 1)), detective: !!s.detective, doctor: !!s.doctor, selfSave: !!s.selfSave, reveal: !!s.reveal, tutorial: !!s.tutorial });
+export const clean = s => ({ mafia: Math.min(5, Math.max(1, Math.floor(Number(s.mafia)) || 1)), detective: !!s.detective, doctor: !!s.doctor, selfSave: !!s.selfSave, reveal: !!s.reveal, tutorial: !!s.tutorial });
 
 // Most-picked id. Ties: random (night) or nobody (day vote).
 function tally(ids, randomTie) {
