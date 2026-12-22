@@ -11,7 +11,7 @@ function circle(sel) {
   return `<div class="circle ${n > 10 ? 'many' : ''}">${players.map((p, i) => {
     const a = Math.PI / 2 + (i - mine) * 2 * Math.PI / n;
     const open = phase !== 'over' && !S.advanceAt && !S.paused && me.alive && !me.pick && p.alive && !(night && me.role === 'mafia' && p.role === 'mafia') && !(night && me.role === 'doctor' && p.id === me.id && !S.settings.selfSave);
-    const note = !p.alive || phase === 'over' ? p.role || 'out' : p.id === me.id ? 'you' : '';
+    const note = !p.alive || phase === 'over' || S.spectator ? p.role || 'out' : p.id === me.id ? 'you' : '';
     const voted = phase === 'day' && p.alive && !S.waiting.includes(p.name);
     return `<button class="seat ${p.alive ? '' : 'dead'} ${voted ? 'voted' : ''}" style="left:${50 + (n > 10 ? 42 : 32) * Math.cos(a)}%;top:${50 + (n > 10 ? 43 : 33) * Math.sin(a)}%" data-pick="${p.id}" aria-pressed="${sel === p.id}" ${open ? '' : 'disabled'}><span>${voted ? '✓ ' : ''}${esc(p.name)}</span><i></i><span>${note || '&nbsp;'}</span></button>`;
   }).join('')}</div>`;
@@ -44,9 +44,10 @@ function game() {
   const intermission = S.paused ? Math.max(0, Math.ceil((S.advanceRemaining || 0) / 1000)) : S.advanceAt ? Math.max(0, Math.ceil((S.advanceAt - Date.now()) / 1000)) : 0;
   return `<div class="mafia-phase"><span class="mafia-phase-kicker">${night ? 'NIGHT PHASE' : 'DAY PHASE'} · ROUND ${S.round}</span><h1>${night ? 'Night' : 'Day'} ${S.round}</h1></div>${news}
   ${S.advanceAt || S.paused ? `<div class="mafia-intermission" id="intermission-clock" role="status"><b>${S.paused ? 'Paused' : (night ? 'Night begins' : 'Day begins') + ' in'} ${intermission}s</b><span>${S.paused ? 'The next phase is waiting for the host.' : 'Get ready for the next phase.'}</span>${me.host ? `<div class="intermission-actions"><button data-a="next">Start now</button><button class="timer-toggle" data-a="pause" aria-pressed="${!!S.paused}">${S.paused ? 'Resume timer' : 'Pause timer'}</button></div>` : ''}</div>` : ''}
-  <button id="card">Hold to see your role</button>
-  <div class="mafia-action" role="status"><b>${statusTitle}</b><span>${statusDetail}</span></div>
+  ${S.spectator ? '<div class="mafia-action" role="status"><b>You are spectating</b><span>You can see everything. Stay quiet.</span></div>' : `<button id="card">Hold to see your role</button>
+  <div class="mafia-action" role="status"><b>${statusTitle}</b><span>${statusDetail}</span></div>`}
   ${circle(sel)}
+  ${S.moves?.length ? `<ul class="roster">${S.moves.map(m => `<li><span class="name">${esc(m.from)}${m.role ? ` <small>${esc(m.role)}</small>` : ''}</span><b>→ ${esc(m.to)}</b></li>`).join('')}</ul>` : ''}
   ${!S.advanceAt && !S.paused ? (me.alive ? `${night ? '' : `<button data-pick="skip" aria-pressed="${sel === 'skip'}" ${me.pick ? 'disabled' : ''}>Vote for nobody</button>`}
     <button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Choice locked' : 'Lock in choice'}</button>` : '') : ''}
   <div class="mafia-progress" role="status">${progress}<small>${submitted} of ${players.filter(p => p.alive).length} players locked in</small></div>
@@ -125,5 +126,5 @@ function onTurn(phase) {
 }
 
 const art = `<svg viewBox="0 0 160 100" aria-hidden="true"><rect x="22" y="28" width="108" height="24" rx="6" fill="#d2461f" stroke="#26201b" stroke-width="3"/><rect x="12" y="34" width="14" height="12" rx="3" fill="#26201b"/><rect x="40" y="21" width="12" height="7" rx="2" fill="#26201b"/><path d="M98 52h30l-8 38a6 6 0 0 1-6 5h-10a6 6 0 0 1-6-7z" fill="#f2c14e" stroke="#26201b" stroke-width="3" stroke-linejoin="round"/><path d="M60 52c0 14 6 18 17 18h7" fill="none" stroke="#26201b" stroke-width="3" stroke-linecap="round"/><path d="M78 52v10" stroke="#26201b" stroke-width="3" stroke-linecap="round"/></svg>`;
-return { art, name: 'Mafia', min: 4, blurb: 'Hidden roles. The Mafia secretly kill at night and the town votes out suspects by day. The app runs the whole game.', rules, play: game, onTurn, busy: () => held };
+return { art, name: 'Mafia', min: 4, blurb: 'Hidden roles. The Mafia secretly kill at night and the town votes out suspects by day. The app runs the whole game.', rules, howto: () => SCENES, play: game, onTurn, busy: () => held };
 })();

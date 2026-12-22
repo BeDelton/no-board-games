@@ -98,12 +98,19 @@ export const actions = {
 // Only send each player what they are allowed to know.
 export function view(g, me) {
   const mafia = me.role === 'mafia';
+  // Eliminated players watch with everything visible: all roles and who is choosing whom.
+  const spectator = !me.alive && !me.left && ['night', 'day'].includes(g.phase);
+  const nameOf = id => g.players.find(p => p.id === id)?.name || 'Nobody';
+  const moves = spectator ? alive(g)
+    .filter(p => g.picks[p.id] && (g.phase === 'day' || p.role !== 'villager'))
+    .map(p => ({ from: p.name, role: g.phase === 'night' ? p.role : null, to: nameOf(g.picks[p.id]) })) : null;
   return {
+    spectator, moves,
     phase: g.phase, round: g.round, settings: g.settings, log: g.log, event: g.event || null, winner: g.winner, advanceAt: g.advanceAt || null, advanceRemaining: g.advanceRemaining ?? null, paused: !!g.paused,
     me: { id: me.id, role: me.role, alive: me.alive, notes: me.notes, pick: g.picks[me.id] || null, host: g.host === me.id },
     players: g.players.map(p => ({
       id: p.id, name: p.name, alive: p.alive, host: p.id === g.host,
-      role: g.phase === 'over' || p.id === me.id || (mafia && p.role === 'mafia') || (!p.alive && g.settings.reveal) ? p.role : null,
+      role: spectator || g.phase === 'over' || p.id === me.id || (mafia && p.role === 'mafia') || (!p.alive && g.settings.reveal) ? p.role : null,
       wants: mafia && g.phase === 'night' && p.role === 'mafia' ? g.picks[p.id] || null : null
     })),
     waiting: g.phase === 'day' ? alive(g).filter(p => !g.picks[p.id]).map(p => p.name) : alive(g).filter(p => !g.picks[p.id]).length

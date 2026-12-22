@@ -68,7 +68,7 @@ test('the host job skips players who already left', async () => {
 test('a silent host is replaced and their cards can be discarded', async () => {
   const r = await room('countup', ['a', 'b']);
   await r.as(0, 'start');
-  r.edit(g => { g.players[0].seen -= 120000; });
+  r.edit(g => { g.players[0].seen -= 4 * 60 * 1000; });
   const s = await r.state(1);
   assert.equal(s.me.host, true);
   assert.equal((await r.as(1, 'force')).status, 200);
@@ -110,4 +110,45 @@ test('room creation and wrong codes are limited per address', async () => {
   assert.equal((await call({ action: 'create', name: 'x' }, 'spam')).status, 400);
   for (let i = 0; i < 30; i++) await call({ action: 'join', code: 'IIII', name: 'x' }, 'guess');
   assert.match((await call({ action: 'join', code: 'IIII', name: 'x' }, 'guess')).error, /Too many wrong codes/);
+});
+
+test('the host job only moves after three minutes of silence', async () => {
+  const r = await room('mafia', ['a', 'b']);
+  r.edit(g => { g.players[0].seen -= 2 * 60 * 1000; });
+  assert.equal((await r.state(1)).me.host, false);
+  r.edit(g => { g.players[0].seen -= 2 * 60 * 1000; });
+  assert.equal((await r.state(1)).me.host, true);
+});
+
+test('only the host can send a running game back to the lobby', async () => {
+  const r = await room('mafia', ['a', 'b', 'c', 'd']);
+  await r.as(0, 'start');
+  assert.equal((await r.as(1, 'end')).status, 400);
+  assert.equal((await r.as(0, 'end')).status, 200);
+  const g = r.stored();
+  assert.equal(g.phase, 'lobby');
+  assert.ok(g.players.every(p => p.role === null && p.alive));
+});
+
+test('only eliminated Mafia players see everything', async () => {
+  const r = await room('mafia', ['a', 'b', 'c', 'd', 'e']);
+  await r.as(0, 'start');
+  r.edit(g => { g.players[4].alive = false; });
+  assert.ok((await r.state(4)).players.every(p => p.role));
+  const living = await r.state(0);
+  assert.equal(living.spectator, false);
+  assert.equal(living.moves, null);
+});
+
+test('word and prompt lists have no duplicates', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const imposter = await readFile(new URL('../games/imposter.js', import.meta.url), 'utf8');
+  for (const [, list] of imposter.matchAll(/^  \w+: '([^']*)'/gm)) {
+    const words = list.split(',').map(x => x.split(':')[0]);
+    assert.equal(new Set(words).size, words.length);
+  }
+  const matchpoint = await readFile(new URL('../games/matchpoint.js', import.meta.url), 'utf8');
+  const prompts = [...matchpoint.split('const PROMPTS')[1].split('];')[0].matchAll(/'([^']*)'/g)].map(m => m[1]);
+  assert.equal(new Set(prompts).size, prompts.length);
+  console.log('prompts', prompts.length);
 });

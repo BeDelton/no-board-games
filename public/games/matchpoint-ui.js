@@ -120,5 +120,5 @@ setInterval(() => {
 // Do not redraw the page while someone is typing, unless the round has moved on.
 const busy = () => !sending && document.activeElement?.id === 'ans' && S.phase === 'answer' && shown === `answer:${S.round}`;
 
-return { name: 'Match Point', min: 3, blurb: 'Fill the blank or answer the question. Match exactly one other player.', rules, play, onTurn, busy };
+return { name: 'Match Point', min: 3, blurb: 'Fill the blank or answer the question. Match exactly one other player.', rules, howto: () => SCENES, play, onTurn, busy };
 })();

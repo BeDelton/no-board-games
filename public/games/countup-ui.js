@@ -102,5 +102,5 @@ setInterval(() => {
 }, 1000);
 
 const art = `<svg viewBox="0 0 160 100" aria-hidden="true">${[[-16, 7, 36], [0, 23, 62], [16, 58, 88]].map(([r, n, x]) => `<g transform="rotate(${r} ${x + 20} 95)"><rect x="${x}" y="12" width="40" height="64" rx="6" fill="#fffaf0" stroke="#26201b" stroke-width="3"/><text x="${x + 20}" y="53" font-size="22" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">${n}</text></g>`).join('')}</svg>`;
-return { art, name: "Count Em' Up", min: 2, blurb: 'Everyone holds secret number cards. Play them into the middle in ascending order without a word.', rules, play, onTurn };
+return { art, name: "Count Em' Up", min: 2, blurb: 'Everyone holds secret number cards. Play them into the middle in ascending order without a word.', rules, howto: () => SCENES, play, onTurn };
 })();

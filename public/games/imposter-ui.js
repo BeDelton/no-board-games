@@ -91,5 +91,5 @@ document.addEventListener('contextmenu', e => { if (e.target.closest?.('#word'))
 
 
 const art = `<svg viewBox="0 0 160 100" aria-hidden="true"><path d="M18 44q62-30 124 0 4 30-24 30-20 0-38-14-18 14-38 14-28 0-24-30z" fill="#26201b"/><ellipse cx="55" cy="52" rx="14" ry="9" fill="#fffaf0"/><ellipse cx="105" cy="52" rx="14" ry="9" fill="#fffaf0"/><circle cx="58" cy="52" r="4.500" fill="#26201b"/><circle cx="102" cy="52" r="4.500" fill="#26201b"/><circle cx="132" cy="22" r="14" fill="#f2c14e" stroke="#26201b" stroke-width="3"/><text x="132" y="29" font-size="20" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">?</text></svg>`;
-return { art, name: 'Imposter', min: 3, blurb: 'Everyone knows a secret word except the imposter. Give clues and work out who is bluffing.', rules, play, onTurn };
+return { art, name: 'Imposter', min: 3, blurb: 'Everyone knows a secret word except the imposter. Give clues and work out who is bluffing.', rules, howto: scenes, play, onTurn };
 })();

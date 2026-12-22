@@ -274,5 +274,5 @@ setInterval(() => {
 }, 500);
 
 const art = tutDial(bandsAt(42) + `<g transform="rotate(${52 * 1.8} 100 100)"><line x1="100" y1="100" x2="34" y2="100" stroke="#14213d" stroke-width="5.500" stroke-linecap="round"/><line x1="100" y1="100" x2="34" y2="100" stroke="#ff3b4e" stroke-width="3.200" stroke-linecap="round"/></g>`).replace(/style="width:16rem;overflow:visible"/, 'style="overflow:visible"').replace(/^<div[^>]*>/, '').replace(/<\/div>$/, '');
-return { art, name: 'Dead Center', min: 2, blurb: 'Write clues that point to a hidden spot between two opposites, then guess where it is on the dial.', rules, play, onTurn, busy: () => dragging };
+return { art, name: 'Dead Center', min: 2, blurb: 'Write clues that point to a hidden spot between two opposites, then guess where it is on the dial.', rules, howto: () => S.settings.solo ? SOLO : SHARED, play, onTurn, busy: () => dragging };
 })();

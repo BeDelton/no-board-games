@@ -9,10 +9,12 @@ import * as matchpoint from '../games/matchpoint.js';
 // Add each new game here.
 const GAMES = { mafia, imposter, dial, countup, matchpoint };
 const gameOf = g => GAMES[g.game] || mafia;
-// Phones check in every few seconds. After this long without one, a player counts as away.
+// Phones check in every few seconds. After AWAY_MS without one, a player counts as disconnected.
+// The host job waits longer before moving, so a locked screen does not take it away.
 const AWAY_MS = countup.AWAY_MS;
+const HOST_AWAY_MS = 3 * 60 * 1000;
 const SEEN_EVERY_MS = 10000; // how often a check-in is written down
-const isAway = p => !!p.seen && Date.now() - p.seen > AWAY_MS;
+const isAway = (p, ms = AWAY_MS) => !!p.seen && Date.now() - p.seen > ms;
 
 function view(g, me) {
   const v = gameOf(g).view(g, me);
@@ -29,7 +31,7 @@ function checkIn(g, me) {
   if (!me || me.left) return;
   if (!me.seen || Date.now() - me.seen > SEEN_EVERY_MS) me.seen = Date.now();
   const host = g.players.find(p => p.id === g.host);
-  if (!host || host.left || isAway(host)) g.host = me.id;
+  if (!host || host.left || isAway(host, HOST_AWAY_MS)) g.host = me.id;
 }
 
 // The only phases where a leaving player's seat can be removed outright.
@@ -89,13 +91,15 @@ const actions = {
     g.settings = gameOf(g).clean(settings);
   },
   start(g) { gameOf(g).start(g); },
+  // The host calls off a game part way through and takes everyone back to the lobby.
+  end(g) { if (g.phase !== 'lobby') actions.lobby(g); },
   lobby(g) {
-    Object.assign(g, { phase: 'lobby', winner: null, log: [], picks: {} });
+    Object.assign(g, { phase: 'lobby', winner: null, log: [], picks: {}, event: null, advanceAt: null, advanceRemaining: null, paused: false });
     g.players = g.players.filter(p => !p.left);
     g.players.forEach(p => Object.assign(p, { alive: true, role: null, notes: [] }));
   }
 };
-const hostOnly = ['kick', 'choose', 'settings', 'start', 'force', 'tally', 'lobby', 'next', 'pause'];
+const hostOnly = ['kick', 'choose', 'settings', 'start', 'force', 'tally', 'lobby', 'end', 'next', 'pause'];
 
 // Read the room, change it, and write it back only if nobody else changed it in between.
 // That is two database round trips (the old lock took five) and players never wait in line.
