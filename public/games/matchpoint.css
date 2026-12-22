@@ -48,3 +48,5 @@
 .mp-champion{animation:mp-champion-pop .65s .2s cubic-bezier(.2,1.5,.5,1) both}
 @keyframes mp-champion-pop{from{opacity:0;transform:scale(.7) rotate(-2deg)}to{opacity:1;transform:scale(1) rotate(0)}}
 @media(prefers-reduced-motion:reduce){.mp-prompt.mp-round-intro,.mp-clock.urgent,.mp-final,.mp-final:before,.mp-champion{animation:none!important;transition:none!important}}
+
+.mp-intermission{margin:.75rem 0;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
