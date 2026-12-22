@@ -25,7 +25,7 @@ function play() {
     : (S.settings.online ? ballot() : '') + (me.host ? `<button ${S.settings.online ? '' : 'class="go"'} data-a="force">${S.settings.online ? 'End game and reveal' : 'Reveal imposters'}</button>` : '');
   // The closed box is identical for everyone, and its size never changes.
   return `<h1>Imposter</h1><button id="word" style="height:11rem;text-align:center;font-size:1.4rem;white-space:pre-line;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;border-color:var(--accent)">${held ? secret() : CLOSED}</button>
-  ${turns}${end}<button data-a="leave">Leave game</button>`;
+  ${turns}${end}<button class="leave-link" data-a="leave">Leave game</button>`;
 }
 
 // The same table of dots and lock-in button as Mafia's day vote.
