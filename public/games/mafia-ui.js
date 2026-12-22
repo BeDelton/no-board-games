@@ -10,7 +10,7 @@ function circle(sel) {
   const night = phase === 'night';
   return `<div class="circle ${n > 10 ? 'many' : ''}">${players.map((p, i) => {
     const a = Math.PI / 2 + (i - mine) * 2 * Math.PI / n;
-    const open = phase !== 'over' && me.alive && !me.pick && p.alive && !(night && me.role === 'mafia' && p.role === 'mafia') && !(night && me.role === 'doctor' && p.id === me.id && !S.settings.selfSave);
+    const open = phase !== 'over' && !S.advanceAt && me.alive && !me.pick && p.alive && !(night && me.role === 'mafia' && p.role === 'mafia') && !(night && me.role === 'doctor' && p.id === me.id && !S.settings.selfSave);
     const note = !p.alive || phase === 'over' ? p.role || 'out' : p.id === me.id ? 'you' : '';
     const voted = phase === 'day' && p.alive && !S.waiting.includes(p.name);
     return `<button class="seat ${p.alive ? '' : 'dead'} ${voted ? 'voted' : ''}" style="left:${50 + (n > 10 ? 42 : 32) * Math.cos(a)}%;top:${50 + (n > 10 ? 43 : 33) * Math.sin(a)}%" data-pick="${p.id}" aria-pressed="${sel === p.id}" ${open ? '' : 'disabled'}><span>${voted ? '✓ ' : ''}${esc(p.name)}</span><i></i><span>${note || '&nbsp;'}</span></button>`;
