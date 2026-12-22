@@ -39,14 +39,16 @@ function game() {
   const progress = waitingCount
     ? `<b>Waiting for ${waitingCount} ${waitingCount === 1 ? 'player' : 'players'}</b>${waitingNames ? `<span>${waitingNames}</span>` : ''}`
     : '<b>Everyone is ready</b><span>Moving to the next phase…</span>';
+  const intermission = S.advanceAt ? Math.max(0, Math.ceil((S.advanceAt - Date.now()) / 1000)) : 0;
   return `<div class="mafia-phase"><span class="mafia-phase-kicker">${night ? 'NIGHT PHASE' : 'DAY PHASE'} · ROUND ${S.round}</span><h1>${night ? 'Night' : 'Day'} ${S.round}</h1></div>${news}
+  ${S.advanceAt ? `<div class="mafia-intermission" id="intermission-clock" role="status"><b>${night ? 'Night begins' : 'Day begins'} in ${intermission}s</b><span>Get ready for the next phase.</span>${me.host ? '<button data-a="next">Start now</button>' : ''}</div>` : ''}
   <button id="card">Hold to see your role</button>
   <div class="mafia-action" role="status"><b>${statusTitle}</b><span>${statusDetail}</span></div>
   ${circle(sel)}
-  ${me.alive ? `${night ? '' : `<button data-pick="skip" aria-pressed="${sel === 'skip'}" ${me.pick ? 'disabled' : ''}>Vote for nobody</button>`}
-    <button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Choice locked' : 'Lock in choice'}</button>` : ''}
+  ${!S.advanceAt ? (me.alive ? `${night ? '' : `<button data-pick="skip" aria-pressed="${sel === 'skip'}" ${me.pick ? 'disabled' : ''}>Vote for nobody</button>`}
+    <button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Choice locked' : 'Lock in choice'}</button>` : '') : ''}
   <div class="mafia-progress" role="status">${progress}<small>${submitted} of ${players.filter(p => p.alive).length} players locked in</small></div>
-  ${me.host ? '<button data-a="force">End this phase early</button>' : ''}<button data-a="leave">Leave game</button>`;
+  ${me.host && !S.advanceAt ? '<button data-a="force">End this phase early</button>' : ''}<button data-a="leave">Leave game</button>`;
 }
 function secret() {
   const { me, players } = S;
@@ -82,6 +84,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) relea
 document.addEventListener('contextmenu', e => { if (e.target.id === 'card') e.preventDefault(); });
 document.addEventListener('keydown', e => { if (e.target.id === 'card' && !e.repeat && (e.key === ' ' || e.key === 'Enter')) peek(e.target); });
 document.addEventListener('keyup', e => { if (e.target.id === 'card') release(); });
+
+setInterval(() => {
+  if (S?.game !== 'mafia' || !S.advanceAt) return;
+  const el = $('#intermission-clock');
+  if (el) { const left = Math.max(0, Math.ceil((S.advanceAt - Date.now()) / 1000)); const label = S.phase === 'night' ? 'Night begins' : 'Day begins'; el.querySelector('b').textContent = `${label} in ${left}s`; }
+}, 250);
 
 // Short how-to-play shown on every phone when a game starts.
 const roleBox = (a, b) => `<div class="tbox"><span>${a}</span><span style="color:var(--blood)">${b}</span></div>`;
