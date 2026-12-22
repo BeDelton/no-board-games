@@ -69,7 +69,7 @@ export const actions = {
   next(g, me) { if (g.host !== me.id) fail('Only the host can do that.'); g.advanceAt = null; g.advanceRemaining = null; g.paused = false; },
   pick(g, me, { target, round, phase }) {
     if (!['night', 'day'].includes(g.phase) || g.phase !== phase || g.round !== round) fail('That turn has ended.');
-    if (g.advanceAt && Date.now() < g.advanceAt) fail('The next phase has not started yet.');
+    if (g.paused || (g.advanceAt && Date.now() < g.advanceAt)) fail('The next phase has not started yet.');
     if (!me.alive) fail('Eliminated players cannot act.');
     if (g.picks[me.id]) fail('Your choice is already locked.');
     const t = g.players.find(p => p.id === target && p.alive);
