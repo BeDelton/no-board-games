@@ -116,6 +116,26 @@ button.sub{filter:grayscale(1);opacity:.65;transition:filter .5s,opacity .5s}but
 .dc-result:nth-of-type(2){animation-delay:.12s}.dc-result:nth-of-type(3){animation-delay:.24s}.dc-result:nth-of-type(4){animation-delay:.36s}
 @keyframes dc-result-in{from{opacity:0;transform:translateY(.55rem) scale(.96)}to{opacity:1;transform:none}}
 .cut.gaugeover .cutin{animation:dc-finish-in .65s cubic-bezier(.2,.8,.2,1) both}
-.cut.gaugeover .cutin:before{content:"";position:fixed;z-index:-1;pointer-events:none;inset:-25vh -10vw;opacity:0;background-image:radial-gradient(ellipse,#ffb74d 0 2px,transparent 3px),radial-gradient(ellipse,#7fa8e8 0 2px,transparent 3px),radial-gradient(ellipse,#bfe3c9 0 2px,transparent 3px);background-size:73px 91px,97px 83px,61px 107px;animation:mp-confetti 2.8s ease-out both}
+.cut.gaugeover .cutin:before{content:"";position:fixed;z-index:-1;pointer-events:none;inset:-25vh -10vw;opacity:0;background-image:radial-gradient(ellipse,#ffb74d 0 2px,transparent 3px),radial-gradient(ellipse,#7fa8e8 0 2px,transparent 3px),radial-gradient(ellipse,#bfe3c9 0 2px,transparent 3px);background-size:73px 91px,97px 83px,61px 107px;animation:mp-confetti 4.6s ease-out both}
 @keyframes dc-finish-in{from{opacity:0;transform:translateY(1rem) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#clock.urgent,.dc-round-intro,.dc-result,.cut.gaugeover .cutin,.cut.gaugeover .cutin:before{animation:none!important}}
+
+
+/* Shared end-of-game scoreboards and playful stat callouts. */
+.end-board{max-width:28rem;margin:0 auto;text-align:center;animation:dc-finish-in .6s both}
+.end-board h1{margin:.35rem 0 .8rem}
+.end-champion{display:flex;flex-direction:column;gap:.2rem;margin:.8rem 0 1rem;padding:.9rem;border:var(--line);border-radius:1rem;background:var(--sun);box-shadow:0 3px 0 var(--ink);font:1.25rem var(--slab)}
+.end-champion small{font:700 .82rem "Atkinson Hyperlegible",system-ui,sans-serif;opacity:.8}
+.end-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:1rem 0}
+.end-stat{display:flex;flex-direction:column;justify-content:center;gap:.2rem;min-width:0;padding:.65rem .35rem;border:var(--line);border-radius:.8rem;background:var(--panel);box-shadow:0 2px 0 var(--ink)}
+.end-stat b{font:1.3rem var(--slab);overflow-wrap:anywhere}
+.end-stat span{font-size:.72rem;line-height:1.2}
+.end-board .roster{text-align:left}
+.end-board .roster li{padding:.3rem .55rem;gap:.5rem}
+.end-board .roster li small{display:inline-block;margin-left:.35rem;font-size:.68rem;opacity:.7;text-transform:capitalize}
+.end-awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:.8rem 0}
+.end-awards>div{display:flex;flex-direction:column;gap:.2rem;padding:.65rem;border:var(--line);border-radius:.8rem;background:var(--panel);box-shadow:0 2px 0 var(--ink)}
+.end-awards small,.end-awards span{font-size:.72rem;opacity:.75}
+.end-awards b{font:1rem var(--slab);overflow-wrap:anywhere}
+@media(max-width:350px){.end-stats{gap:.3rem}.end-stat{padding:.55rem .2rem}.end-stat b{font-size:1.1rem}.end-stat span{font-size:.66rem}}
+@media(prefers-reduced-motion:reduce){.end-board{animation:none!important}}
