@@ -123,7 +123,7 @@ function play() {
   } else if (phase === 'write') {
     const i = Number(chosen) || 0, b = S.boards[i];
     const filled = S.boards.filter(x => (drafts[x.id] ?? x.hint ?? '').trim()).length;
-    body = `<h2 id="clock">${clock()}</h2><p>Prompt ${i + 1} of ${S.boards.length}. Hint at the middle of the colors.</p>
+    body = `<h2 id="clock">${clock()}</h2>${S.writeWarning ? `<p class="lobby-alert" role="status">${esc(S.writeWarning)}</p>` : ''}<p>Prompt ${i + 1} of ${S.boards.length}. Hint at the middle of the colors.</p>
       ${dial(b.target)}${ends(b)}
       <input data-draft="${b.id}" maxlength="60" placeholder="Your hint" value="${esc(drafts[b.id] ?? b.hint)}">
       <div style="display:flex;gap:.5rem"><button data-page="${i - 1}" ${i ? '' : 'disabled'}>Back</button><button data-page="${i + 1}" ${i + 1 < S.boards.length ? '' : 'disabled'}>Next prompt</button></div>
@@ -269,7 +269,7 @@ setInterval(() => {
   if (Date.now() >= S.deadline) {
     // Time is up: hand in whatever has been typed, then let the server move on.
     if (!S.submitted && !sending && !autoSent) { autoSent = true; api('submit', { hints: S.boards.map(x => ({ id: x.id, text: (drafts[x.id] ?? x.hint ?? '').trim() })) }); }
-    if (Date.now() >= S.deadline + 3500 && Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
+    if (Date.now() >= S.deadline + 8500 && Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
   }
 }, 500);
 
