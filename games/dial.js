@@ -26,7 +26,7 @@ export function start(g) {
     }
     p.score = 0; p.hintPts = 0; p.guessPts = 0;
   });
-  Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, submitted: {}, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
+  Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, submitted: {}, writeWarning: null, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
 }
 
 function middlePositions(g, index) {
