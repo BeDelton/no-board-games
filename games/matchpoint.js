@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-const INTERMISSION_MS = 8000;
+const INTERMISSION_MS = 10000;
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 
 const PROMPTS = ['___ House', 'Fast ___', 'Sweet ___', '___ Cake', 'Big ___', 'Hot ___', '___ Park', 'Cold ___', '___ Store', 'Green ___', 'Night ___', '___ Ball', 'Super ___', '___ Day', 'Black ___', 'Fire ___', '___ Chip', 'Lucky ___',
