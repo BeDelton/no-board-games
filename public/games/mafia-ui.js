@@ -34,11 +34,13 @@ function game() {
   const waitingCount = night ? Number(S.waiting) || 0 : S.waiting.length;
   const submitted = players.filter(p => p.alive).length - waitingCount;
   const waitingNames = night ? '' : S.waiting.map(esc).join(' · ');
-  const statusTitle = !me.alive ? 'You are out — watch the round' : me.pick ? 'Your choice is locked' : 'Your move';
-  const statusDetail = !me.alive ? 'You no longer need to choose.' : me.pick ? 'Keep your choice private. The phase advances when everyone has locked in.' : prompt;
-  const progress = waitingCount
-    ? `<b>Waiting for ${waitingCount} ${waitingCount === 1 ? 'player' : 'players'}</b>${waitingNames ? `<span>${waitingNames}</span>` : ''}`
-    : '<b>Everyone is ready</b><span>Moving to the next phase…</span>';
+  const statusTitle = S.advanceAt ? 'Next phase is starting' : !me.alive ? 'You are out — watch the round' : me.pick ? 'Your choice is locked' : 'Your move';
+  const statusDetail = S.advanceAt ? 'The countdown will start the next phase automatically.' : !me.alive ? 'You no longer need to choose.' : me.pick ? 'Keep your choice private. The phase advances when everyone has locked in.' : prompt;
+  const progress = S.advanceAt
+    ? '<b>Round transition</b><span>Everyone gets a short breather before the next phase.</span>'
+    : waitingCount
+      ? `<b>Waiting for ${waitingCount} ${waitingCount === 1 ? 'player' : 'players'}</b>${waitingNames ? `<span>${waitingNames}</span>` : ''}`
+      : '<b>Everyone is ready</b><span>Moving to the next phase…</span>';
   const intermission = S.advanceAt ? Math.max(0, Math.ceil((S.advanceAt - Date.now()) / 1000)) : 0;
   return `<div class="mafia-phase"><span class="mafia-phase-kicker">${night ? 'NIGHT PHASE' : 'DAY PHASE'} · ROUND ${S.round}</span><h1>${night ? 'Night' : 'Day'} ${S.round}</h1></div>${news}
   ${S.advanceAt ? `<div class="mafia-intermission" id="intermission-clock" role="status"><b>${night ? 'Night begins' : 'Day begins'} in ${intermission}s</b><span>Get ready for the next phase.</span>${me.host ? '<button data-a="next">Start now</button>' : ''}</div>` : ''}
