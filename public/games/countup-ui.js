@@ -15,9 +15,15 @@ function play() {
   const { me, players, pile, phase, level, levels, lives, maxLives } = S;
   const name = id => esc(players.find(p => p.id === id)?.name || 'Someone');
   if (phase === 'over') {
-    const next = S.canMore && me.host ? `<button class="go" data-a="more">Keep going to level ${level + 1}</button>` : '';
-    return `<h1>${S.won ? 'You made it!' : 'Out of lives'}</h1><h2>${S.won ? level : level - 1} ${S.bonus ? 'levels cleared in total' : `of ${levels} levels cleared`}</h2>${hearts(lives, maxLives)}
-    ${next}${me.host ? `<button ${next ? '' : 'class="go" '}data-a="lobby">Play again</button>` : `<p class="wait">${S.canMore ? 'The host can keep going or start over.' : 'Waiting for the host.'}</p>`}<button data-a="leave">Leave game</button>`;
+    const cleared = S.won ? level : Math.max(0, level - 1);
+    const next = S.canMore && me.host ? \`<button class="go" data-a="more">Keep going to level \${level + 1}</button>\` : '';
+    const stats = \`<div class="end-stats">
+      <div class="end-stat"><b>\${S.played || 0}</b><span>Cards played</span></div>
+      <div class="end-stat"><b>\${cleared}</b><span>Levels cleared</span></div>
+      <div class="end-stat"><b>\${lives}/\${maxLives}</b><span>Lives left</span></div>
+    </div>\`;
+    return \`<section class="end-board cu-end"><p class="eyebrow">Count Em' Up · Game complete</p><h1>\${S.won ? 'You made it!' : 'Out of lives'}</h1><h2>\${S.won ? 'The whole stack is cleared.' : 'The team ran out of lives.'}</h2>\${hearts(lives, maxLives)}\${stats}
+    \${next}\${me.host ? \`<button \${next ? '' : 'class="go" '}data-a="lobby">Play again</button>\` : \`<p class="wait">\${S.canMore ? 'The host can keep going or start over.' : 'Waiting for the host.'}</p>\`}<button data-a="leave">Leave game</button></section>\`;
   }
   const others = players.filter(p => p.id !== me.id).map(p => `<div class="cu-player">${esc(p.name)}<br>${p.count ? '<i></i>'.repeat(p.count) : 'done'}</div>`).join('');
   const top = pile[pile.length - 1];
