@@ -29,8 +29,12 @@ export function start(g) {
   Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, submitted: {}, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
 }
 
+function middlePositions(g, index) {
+  const owner = g.queue[index]?.owner;
+  return Object.fromEntries(g.players.filter(p => p.id !== owner).map(p => [p.id, 50]));
+}
 function open(g) {
-  Object.assign(g, { phase: 'guess', index: 0, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1 });
+  Object.assign(g, { phase: 'guess', index: 0, dial: 50, guesses: {}, live: middlePositions(g, 0), result: null, round: g.round + 1 });
 }
 function finishWriting(g) {
   g.queue = shuffle(g.boards.filter(b => b.hint));
@@ -70,7 +74,8 @@ const clamp = v => Math.min(100, Math.max(0, Number(v) || 0));
 
 function advance(g) {
   if (g.index + 1 >= g.queue.length) return Object.assign(g, { phase: 'over', round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
-  Object.assign(g, { index: g.index + 1, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
+  const index = g.index + 1;
+  Object.assign(g, { index, dial: 50, guesses: {}, live: middlePositions(g, index), result: null, round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
 }
 
 export const actions = {
