@@ -73,7 +73,7 @@ function gauge() {
   const { players, me, settings } = S, solo = settings.solo;
   const who = solo ? players.map(p => ['end' + p.id, p.max ? p.score / p.max * 100 : 0, p.name]) : [['endteam', S.max ? S.team / S.max * 100 : 0, '']];
   who.forEach(([k]) => { cur[k] = 0; });
-  const svg = dial(null, who).replace(/<path d="M14 100[^>]*>/, m => m + zones());
+  const svg = dial(null, who, true).replace(/<path d="M14 100[^>]*>/, m => m + zones());
   const top = Math.max(1, ...players.map(p => Math.max(p.hintPts, p.guessPts)));
   const rows = [...players].sort((a, b) => b.hintPts + b.guessPts - (a.hintPts + a.guessPts)).map((p, i) => `<div class="dc-row" style="--d:${3.4 + i * .3}s">
       <b class="dc-name">${esc(p.name)}<small>${p.hintPts + p.guessPts} total</small></b>
