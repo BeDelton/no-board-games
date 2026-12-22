@@ -50,3 +50,6 @@
 @media(prefers-reduced-motion:reduce){.mp-prompt.mp-round-intro,.mp-clock.urgent,.mp-final,.mp-final:before,.mp-champion{animation:none!important;transition:none!important}}
 
 .mp-intermission{margin:.75rem 0;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.intermission-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:.35rem 0 0}
+.intermission-actions button{margin:0!important;min-width:0}
+.timer-toggle{background:var(--panel);color:var(--ink);border:var(--line);box-shadow:0 2px 0 var(--ink)}
