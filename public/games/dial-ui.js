@@ -15,7 +15,7 @@ function bandsAt(target) {
     return wedge(target + a, target + b, c) + (mid >= 0 && mid <= 100 ? `<circle cx="${x}" cy="${y}" r="4.4" fill="#1d2540"/><text x="${x}" y="${y + 2.2}" font-size="6.2" font-weight="700" text-anchor="middle" fill="#fff">${n}</text>` : '');
   }).join('');
 }
-function dial(target, needles = [], live = false) {
+function dial(target, needles = [], animated = false, interactive = false) {
   const bands = target != null ? bandsAt(target) : '';
   const bars = needles.map(([k, v, label], i) => {
     if (cur[k] === undefined) cur[k] = v;
@@ -24,7 +24,7 @@ function dial(target, needles = [], live = false) {
     return `<g class="needle" data-k="${k}" data-v="${v}" transform="rotate(${cur[k] * 1.8} 100 100)"><line x1="100" y1="100" x2="34" y2="100" stroke="#14213d" stroke-width="5.5" stroke-linecap="round"/><line x1="100" y1="100" x2="34" y2="100" stroke="#ff3b4e" stroke-width="3.2" stroke-linecap="round"/></g>`
       + (label ? `<g class="tag" data-k="${k}" data-r="${r}" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-6" width="${w}" height="12" rx="6" fill="#1d2540" stroke="#ffb74d"/><text y="2.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff">${esc(label)}</text></g>` : '');
   }).join('');
-  return `<svg ${live ? 'id="dial"' : ''} viewBox="0 0 200 110" style="width:100%;touch-action:none;overflow:visible" role="img" aria-label="Dial">
+  return `<svg ${animated ? 'id="dial"' : ''} ${interactive ? 'data-interactive="true"' : ''} viewBox="0 0 200 110" style="width:100%;touch-action:none;overflow:visible" role="img" aria-label="Dial">
   <path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--ink)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#2f4f86"/>${bands}${bars}
   <circle cx="100" cy="100" r="10" fill="#ff3b4e" stroke="#14213d" stroke-width="2"/></svg>`;
 }
@@ -73,7 +73,7 @@ function gauge() {
   const { players, me, settings } = S, solo = settings.solo;
   const who = solo ? players.map(p => ['end' + p.id, p.max ? p.score / p.max * 100 : 0, p.name]) : [['endteam', S.max ? S.team / S.max * 100 : 0, '']];
   who.forEach(([k]) => { cur[k] = 0; });
-  const svg = dial(null, who, true).replace(/<path d="M14 100[^>]*>/, m => m + zones());
+  const svg = dial(null, who, true, false).replace(/<path d="M14 100[^>]*>/, m => m + zones());
   const top = Math.max(1, ...players.map(p => Math.max(p.hintPts, p.guessPts)));
   const rows = [...players].sort((a, b) => b.hintPts + b.guessPts - (a.hintPts + a.guessPts)).map((p, i) => `<div class="dc-row" style="--d:${3.4 + i * .3}s">
       <b class="dc-name">${esc(p.name)}<small>${p.hintPts + p.guessPts} total</small></b>
@@ -135,8 +135,9 @@ function play() {
       : writer && settings.solo ? Object.entries(S.live || {}).map(([id, v]) => [id, v, who(id)])
       : [[settings.solo ? me.id : 'dial', at, '']];
     if (canMove) cur[needles[0][0]] = at;
+    const animateNeedles = canMove || (writer && settings.solo) || !!result?.rows;
     body = `<p class="dc-round-intro">Hint ${S.index + 1} of ${S.total}, by ${name(board.owner)}${settings.solo ? '' : ` · Team score ${S.team}`}</p>
-      <h2 style="text-align:center">“${esc(board.hint)}”</h2>${dial(board.target, needles, canMove)}${ends(board)}`;
+      <h2 style="text-align:center">“${esc(board.hint)}”</h2>${dial(board.target, needles, animateNeedles, canMove)}${ends(board)}`;
     if (result) {
       body += result.rows
         ? result.rows.map(r => `<div class="dc-result">${name(r.id)}: +${r.pts}</div>`).join('') + `<div class="dc-result">${name(board.owner)} (hint): +${result.bonus}</div>`
@@ -205,7 +206,7 @@ function turn(e) {
   // Share the position while dragging so others can watch it move.
   if (Date.now() - sentAt > 500) { sentAt = Date.now(); api('move', { at: local, n: S.index }); }
 }
-document.addEventListener('pointerdown', e => { if (e.target.closest?.('#dial')) { dragging = true; turn(e); } });
+document.addEventListener('pointerdown', e => { if (e.target.closest?.('#dial[data-interactive="true"]')) { dragging = true; turn(e); } });
 document.addEventListener('pointermove', e => { if (dragging) turn(e); });
 document.addEventListener('pointerup', async () => {
   if (!dragging) return;
