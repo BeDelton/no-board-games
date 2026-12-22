@@ -68,11 +68,13 @@ const zones = () => {
   }).join('');
   return arcs + tags;
 };
-// Final gauge: the needle sweeps across Poor to Amazing.
+// Final gauge: the needle sweeps across Poor to Amazing. It is part of the page, not an
+// overlay, so phones scroll it normally. A redraw does not replay the entrance.
+let ended = false;
 function gauge() {
   const { players, me, settings } = S, solo = settings.solo;
   const who = solo ? players.map(p => ['end' + p.id, p.max ? p.score / p.max * 100 : 0, p.name]) : [['endteam', S.max ? S.team / S.max * 100 : 0, '']];
-  who.forEach(([k]) => { cur[k] = 0; });
+  who.forEach(([k]) => { cur[k] ??= 0; });
   const svg = dial(null, who, true, false).replace(/<path d="M14 100[^>]*>/, m => m + zones());
   const top = Math.max(1, ...players.map(p => Math.max(p.hintPts, p.guessPts)));
   const rows = [...players].sort((a, b) => b.hintPts + b.guessPts - (a.hintPts + a.guessPts)).map((p, i) => `<div class="dc-row" style="--d:${3.4 + i * .3}s">
@@ -89,11 +91,13 @@ function gauge() {
   </div>`;
   const note = solo ? 'Hint points are what you earned as the writer. Guess points are what you earned guessing.'
     : "Hint points are the team points scored on your hints. Guess points are the team points scored on everyone else's hints.";
-  overlay('gaugeover', `<div class="cutin"><h1>How did you do?</h1><div style="width:min(22rem,90vw);margin:0 auto">${svg}</div>
+  const still = ended ? ' still' : '';
+  ended = true;
+  return `<section class="end-board dc-final${still}"><h1>How did you do?</h1><div style="width:min(22rem,100%);margin:0 auto">${svg}</div>
     ${solo ? '' : `<h2 class="dc-fade" style="--d:2.6s">${S.team} of ${S.max} points</h2>`}
     <div class="dc-fade" style="--d:3.2s">${awards}<div class="dc-legend"><span class="hint">Hint points</span><span class="guess">Guess points</span></div>${rows}<p class="dc-note">${note}</p></div>
-    <div class="dc-fade dc-end" style="--d:${3.6 + players.length * .3}s">${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host to play again.</p>'}<button class="leave-link" data-a="leave">Leave game</button></div></div>`);
-  window.markHost?.();
+    <div class="dc-fade dc-end" style="--d:${3.6 + players.length * .3}s">${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host to play again.</p>'}</div>
+    <button class="leave-link" data-a="leave">Leave game</button></section>`;
 }
 const ends = b => `<div style="display:flex;justify-content:space-between;gap:1rem;font-weight:700"><span>← ${esc(b.left)}</span><span>${esc(b.right)} →</span></div>`;
 const clock = () => { const s = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -152,10 +156,7 @@ function play() {
         : canMove ? '<p>Drag the red dial.</p><button class="go" data-d="lock">Lock in guess</button>' : '<p>Locked. Waiting for the others.</p>';
       if (me.host) body += '<button data-a="tally">Reveal now</button>';
     }
-  } else {
-    body = '<h2>Game over</h2>';
-    if (me.host) body += '<button class="go" data-a="lobby">Play again</button>';
-  }
+  } else return gauge();
   return `<h1>Dead Center</h1>${body}<button class="leave-link" data-a="leave">Leave game</button>`;
 }
 
@@ -194,7 +195,7 @@ function onTurn(phase) {
   lastDialIndex = null;
   autoSent = false;
   if (phase === 'write' && S.settings.tutorial) tutorial(S.settings.solo ? SOLO : SHARED, () => {});
-  if (phase === 'over') gauge();
+  ended = false;
 }
 
 // Move only the needle while dragging, so the page is not redrawn under your finger.
