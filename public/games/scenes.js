@@ -54,8 +54,17 @@ function winScene({ won, cls, title }) {
 }
 
 // Slides of [visual, text, label]. A visual is a scene class name, or HTML starting with "<".
-let timer;
-function endTutorial() { clearTimeout(timer); document.querySelector('.tutorial')?.remove(); }
+let timer, tutorialScrollLock = null;
+function endTutorial() {
+  clearTimeout(timer);
+  document.querySelector('.tutorial')?.remove();
+  if (tutorialScrollLock) {
+    const { y, styles } = tutorialScrollLock;
+    Object.entries(styles).forEach(([key, value]) => { document.body.style[key] = value; });
+    tutorialScrollLock = null;
+    window.scrollTo(0, y);
+  }
+}
 function tutorial(scenes, done) {
   const el = document.createElement('div');
   el.className = 'tutorial';
@@ -74,6 +83,12 @@ function tutorial(scenes, done) {
     // Auto-advance slowly until the player takes over with the buttons.
     if (!manual) timer = setTimeout(() => show(i + 1), 3000 + text.split(' ').length * 450);
   };
+  // iOS Safari can scroll the page behind a fixed overlay. Freeze the body
+  // at its current position for the entire tutorial, then restore it on exit.
+  const y = window.scrollY;
+  const styles = { position: document.body.style.position, top: document.body.style.top, left: document.body.style.left, right: document.body.style.right, width: document.body.style.width, overflow: document.body.style.overflow };
+  tutorialScrollLock = { y, styles };
+  Object.assign(document.body.style, { position: 'fixed', top: `-${y}px`, left: '0', right: '0', width: '100%', overflow: 'hidden' });
   document.body.append(el);
   show(0);
 }
