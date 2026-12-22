@@ -106,12 +106,12 @@ function play() {
       : writer && settings.solo ? Object.entries(S.live || {}).map(([id, v]) => [id, v, who(id)])
       : [[settings.solo ? me.id : 'dial', at, '']];
     if (canMove) cur[needles[0][0]] = at;
-    body = `<p>Hint ${S.index + 1} of ${S.total}, by ${name(board.owner)}${settings.solo ? '' : ` · Team score ${S.team}`}</p>
+    body = `<p class="dc-round-intro">Hint ${S.index + 1} of ${S.total}, by ${name(board.owner)}${settings.solo ? '' : ` · Team score ${S.team}`}</p>
       <h2 style="text-align:center">“${esc(board.hint)}”</h2>${dial(board.target, needles, canMove)}${ends(board)}`;
     if (result) {
       body += result.rows
-        ? result.rows.map(r => `<div>${name(r.id)}: +${r.pts}</div>`).join('') + `<div>${name(board.owner)} (hint): +${result.bonus}</div>`
-        : `<h2>+${result.pts} points</h2>`;
+        ? result.rows.map(r => `<div class="dc-result">${name(r.id)}: +${r.pts}</div>`).join('') + `<div class="dc-result">${name(board.owner)} (hint): +${result.bonus}</div>`
+        : `<h2 class="dc-result">+${result.pts} points</h2>`;
       body += me.host ? `<button class="go" data-d="next">${S.index + 1 < S.total ? 'Next hint' : 'See final score'}</button>` : '<p>Waiting for the host.</p>';
     } else {
       body += writer ? '<p>Your hint. Stay quiet while the others guess.</p>'
@@ -223,7 +223,7 @@ setInterval(() => {
   if (S.phase === 'guess' && !S.result && !dragging && !document.hidden && Date.now() - polled > 900) { polled = Date.now(); api('state'); }
   if (S.phase !== 'write') return;
   const el = $('#clock');
-  if (el) el.textContent = clock();
+  if (el) { const left = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); el.textContent = clock(); el.classList.toggle('urgent', left <= 3); el.classList.toggle('warning', left > 3 && left <= 10); }
   if (Date.now() >= S.deadline) {
     // Time is up: hand in whatever has been typed, then let the server move on.
     if (!S.submitted && !sending && !autoSent) { autoSent = true; api('submit', { hints: S.boards.map(x => ({ id: x.id, text: (drafts[x.id] ?? x.hint ?? '').trim() })) }); }
