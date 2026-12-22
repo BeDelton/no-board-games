@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+const INTERMISSION_MS = 8000;
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 
 const PROMPTS = ['___ House', 'Fast ___', 'Sweet ___', '___ Cake', 'Big ___', 'Hot ___', '___ Park', 'Cold ___', '___ Store', 'Green ___', 'Night ___', '___ Ball', 'Super ___', '___ Day', 'Black ___', 'Fire ___', '___ Chip', 'Lucky ___',
@@ -51,6 +52,14 @@ function reveal(g) {
   g.result = { groups: list, silent: g.players.filter(p => !g.answers[p.id] || !norm(g.answers[p.id])).map(p => p.id) };
   g.phase = 'reveal';
   g.round++;
+  g.advanceAt = Date.now() + INTERMISSION_MS;
+}
+
+function advance(g) {
+  if (g.n + 1 >= g.total) return Object.assign(g, { phase: 'over', round: g.round + 1, advanceAt: null });
+  g.n++;
+  g.advanceAt = null;
+  openRound(g);
 }
 
 export const actions = {
@@ -63,14 +72,15 @@ export const actions = {
     if (g.players.every(p => g.answers[p.id])) reveal(g);
   },
   // A few seconds of grace after the timer lets everyone's automatic last-second answer arrive first.
-  tick(g) { if (g.phase === 'answer' && Date.now() >= g.deadline + 3000) reveal(g); },
+  tick(g) {
+    if (g.phase === 'answer' && Date.now() >= g.deadline + 3000) reveal(g);
+    if (g.phase === 'reveal' && g.advanceAt && Date.now() >= g.advanceAt) advance(g);
+  },
   force(g) { reveal(g); },
   next(g, me) {
     if (g.host !== me.id) fail('Only the host can do that.');
     if (g.phase !== 'reveal') return;
-    if (g.n + 1 >= g.total) return Object.assign(g, { phase: 'over', round: g.round + 1 });
-    g.n++;
-    openRound(g);
+    advance(g);
   }
 };
 
@@ -83,6 +93,6 @@ export function view(g, me) {
     players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, score: p.score || 0, locked: playing && !!g.answers?.[p.id] }))
   };
   if (g.phase === 'answer') Object.assign(out, { prompt: g.prompt, deadline: g.deadline });
-  if (g.phase === 'reveal') Object.assign(out, { prompt: g.prompt, result: g.result });
+  if (g.phase === 'reveal') Object.assign(out, { prompt: g.prompt, result: g.result, advanceAt: g.advanceAt || null });
   return out;
 }
