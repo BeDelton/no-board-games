@@ -1,1 +1,1 @@
-{"name":"mafia-night","private":true,"type":"module","dependencies":{"redis":"^4.7.0"}}
+{"name":"mafia-night","private":true,"type":"module","scripts":{"test":"node --test"},"dependencies":{"redis":"^4.7.0"}}

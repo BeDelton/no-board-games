@@ -131,23 +131,35 @@ const gameCardBlurb = id => {
 // false for testing: every tab is a new player and a refresh forgets your seat. Set to true for real games.
 const REMEMBER_SESSION = false;
 const store = { get(){ if (!REMEMBER_SESSION) return null; try { return JSON.parse(localStorage.mafia || 'null'); } catch { return null; } }, set(v){ if (!REMEMBER_SESSION) return; try { localStorage.mafia = JSON.stringify(v); } catch {} } };
-let shownGame = null, session = store.get(), S = null, chosen = null, last = '', turn = '', seq = 0;
+let shownGame = null, session = store.get(), S = null, chosen = null, last = '', turn = '', seq = 0, applied = 0, skew = null;
 
 async function api(action, data = {}) {
-  const mine = ++seq;
+  const mine = ++seq, sent = Date.now();
   try {
     const r = await fetch('/api/game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...session, ...data }) });
     const j = await r.json();
+    if (mine <= left) return; // sent before we left the room
     if (!r.ok) throw new Error(j.error);
     if (j.token) { session = { token: j.token, code: j.state.code }; store.set(session); }
-    if (mine === seq) { S = j.state; render(); }
+    // Show any reply newer than what is on screen, even if a later request is still waiting.
+    if (mine > applied) { applied = mine; S = localTimes(j.state, sent); render(); }
     if (action !== 'state') $('#err').textContent = '';
   } catch (e) {
+    if (mine <= left) return;
     $('#err').textContent = e.message;
     if (/No room|not in this room/.test(e.message)) leave();
   }
 }
-function leave() { history.replaceState(null, '', '/'); document.querySelectorAll('.cut,.tutorial,.sky').forEach(e => e.remove()); session = S = null; last = ''; store.set(null); render(); }
+let left = 0;
+// Server times are converted to this phone's clock, so a wrong clock cannot skew the countdowns.
+function localTimes({ now, ...state }, sent) {
+  const offset = (sent + Date.now()) / 2 - now;
+  if (skew === null || Math.abs(offset - skew) > 1000) skew = offset; // ignore jitter, which would redraw the page
+  if (state.deadline) state.deadline += skew;
+  if (state.advanceAt) state.advanceAt += skew;
+  return state;
+}
+function leave() { left = seq; history.replaceState(null, '', '/'); document.querySelectorAll('.cut,.tutorial,.sky').forEach(e => e.remove()); session = S = null; last = ''; store.set(null); render(); }
 
 function home() {
   const code = esc(new URLSearchParams(location.search).get('room') || '');
@@ -173,7 +185,7 @@ function lobby() {
     ? `<div class="lobby-alert" role="status"><span class="alert-mark" aria-hidden="true">!</span><p>Not enough players yet<small>${Games[S.game].name} needs ${Games[S.game].min} players. You have ${S.players.length} — invite ${Games[S.game].min - S.players.length} more to start.</small></p></div>`
     : `<p class="wait">${S.players.length} players in the room. You're ready to start!</p>`}
   ${S.me.host
-    ? `<button class="go" data-a="start" ${S.players.length < Games[S.game].min ? 'disabled' : ''}>${S.players.length < Games[S.game].min ? `Waiting for ${Games[S.game].min - S.players.length} more players` : 'Start game'}</button>`
+    ? `<button class="go" data-a="start" ${S.players.length < Games[S.game].min ? 'disabled' : ''}>${S.players.length < Games[S.game].min ? `Waiting for ${Games[S.game].min - S.players.length} more player${Games[S.game].min - S.players.length === 1 ? '' : 's'}` : 'Start game'}</button>`
     : '<p class="wait">Waiting for the host to start…</p>'}<button class="leave-link" data-a="leave">Leave game</button>`;
 }
 // ---- Host-only tools are labelled "(Host only)" and need a second tap to confirm.

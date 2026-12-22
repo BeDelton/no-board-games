@@ -16,7 +16,7 @@ function play() {
   const head = `<p class="eyebrow">Round ${n + 1} of ${total}</p>`;
   if (phase === 'answer') {
     const locked = me.answer || (sending && draft);
-    const wait = players.filter(p => !p.locked && p.id !== me.id);
+    const wait = players.filter(p => !p.locked && !p.left && p.id !== me.id);
     if (locked) {
       // Waiting screen: your answer slides toward a mystery answer, over and over.
       return `${head}<div class="mp-prompt" style="font-size:1.5rem">${esc(S.prompt)}</div><div class="mp-clock" id="clock">${clock()}</div>
@@ -29,7 +29,7 @@ function play() {
     return `${head}<div class="mp-prompt">${esc(S.prompt)}</div><div class="mp-clock" id="clock">${clock()}</div>
     <input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Your answer" value="${esc(draft)}">
     <button class="go" data-d="answer">Lock in answer</button><p class="wait">Match exactly one other player, no more, no less.</p>
-    <div class="mp-people">${players.map(p => `<span class="${p.locked ? 'done' : ''}">${p.locked ? '✓ ' : ''}${esc(p.name)}</span>`).join('')}</div>
+    <div class="mp-people">${players.filter(p => !p.left).map(p => `<span class="${p.locked ? 'done' : ''}">${p.locked ? '✓ ' : ''}${esc(p.name)}</span>`).join('')}</div>
     ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button class="leave-link" data-a="leave">Leave game</button>`;
   }
   if (phase === 'reveal') {
@@ -80,7 +80,7 @@ function onTurn(phase) {
   if (phase === 'over') {
     const best = Math.max(...S.players.map(p => p.score));
     const top = S.players.filter(p => p.score === best);
-    winScene({ won: p => p.score === best, cls: 'gold', title: top.length > 1 ? "It's a tie!" : `${esc(top[0].name)} wins!` });
+    winScene({ won: p => p.score === best, cls: 'gold', title: top.length > 1 ? "It's a tie!" : `${top[0].name} wins!` });
   }
 }
 

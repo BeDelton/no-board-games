@@ -33,7 +33,7 @@ export function start(g) {
   const ids = shuffle(g.players.map(p => p.id));
   const imposters = shuffle(ids).slice(0, s.imposters);
   g.players.forEach(p => Object.assign(p, { alive: true, role: imposters.includes(p.id) ? 'imposter' : 'crew' }));
-  Object.assign(g, { picks: {}, event: null, winner: null, candidates: null, category, phase: 'play', round: (g.round || 0) + 1, log: [], word, hint, order: s.order ? ids : null, starter: s.starter ? ids[0] : null });
+  Object.assign(g, { votes: 0, picks: {}, event: null, winner: null, candidates: null, category, phase: 'play', round: (g.round || 0) + 1, log: [], word, hint, order: s.order ? ids : null, starter: s.starter ? ids[0] : null });
 }
 
 const alive = g => g.players.filter(p => p.alive);
@@ -49,11 +49,27 @@ function tally(g) {
   if (out) out.alive = false;
   g.event = { id: Date.now(), votes, out: out?.id || null, role: out?.role || null };
   g.picks = {};
+  g.votes = (g.votes || 0) + 1;
   g.round++;
   // One wrong vote and the imposters win. A tie removes nobody.
   if (out && out.role !== 'imposter') g.winner = 'imposters';
   else if (!alive(g).some(p => p.role === 'imposter')) g.winner = 'crew';
   if (g.winner) g.phase = 'reveal';
+}
+
+export function depart(g, me) {
+  if (g.phase !== 'play') return;
+  me.alive = false;
+  delete g.picks[me.id];
+  for (const [id, target] of Object.entries(g.picks)) if (target === me.id) delete g.picks[id];
+  if (g.candidates) {
+    g.candidates = g.candidates.filter(id => id !== me.id);
+    if (g.candidates.length < 2) g.candidates = null;
+  }
+  const left = alive(g);
+  const winner = !left.some(p => p.role === 'imposter') ? 'crew' : !left.some(p => p.role === 'crew') ? 'imposters' : null;
+  if (winner) Object.assign(g, { winner, phase: 'reveal', event: null, round: g.round + 1 });
+  else if (g.settings.online && left.every(p => g.picks[p.id])) tally(g);
 }
 
 export const actions = {
@@ -75,7 +91,7 @@ export function view(g, me) {
   return {
     phase: g.phase, round: g.round, settings: g.settings,
     category: playing ? g.category : null,
-    winner: g.winner || null, event: g.event || null, candidates: g.candidates || null,
+    winner: g.winner || null, votes: g.votes || 0, event: g.event || null, candidates: g.candidates || null,
     waiting: alive(g).filter(p => !g.picks?.[p.id]).map(p => p.id),
     me: { id: me.id, alive: me.alive, pick: g.picks?.[me.id] || null, host: g.host === me.id, imposter: playing && imposter, word: playing && !imposter ? g.word : null, hint: playing && imposter && g.settings.hint ? g.hint : null },
     players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, alive: p.alive, imposter: over && p.role === 'imposter' })),

@@ -12,6 +12,7 @@ function shuffle(a) {
   return a;
 }
 // Target and guesses run from 0 to 100. The 4 band always fits; 2 and 3 can run off an end.
+const present = g => g.players.filter(p => !p.left);
 const points = (guess, target) => { const d = Math.abs(guess - target); return d <= 2.5 ? 4 : d <= 7 ? 3 : d <= 11.5 ? 2 : 0; };
 
 export function start(g) {
@@ -31,7 +32,7 @@ export function start(g) {
 
 function middlePositions(g, index) {
   const owner = g.queue[index]?.owner;
-  return Object.fromEntries(g.players.filter(p => p.id !== owner).map(p => [p.id, 50]));
+  return Object.fromEntries(present(g).filter(p => p.id !== owner).map(p => [p.id, 50]));
 }
 function open(g) {
   Object.assign(g, { phase: 'guess', index: 0, dial: 50, guesses: {}, live: middlePositions(g, 0), result: null, round: g.round + 1 });
@@ -86,6 +87,17 @@ function advance(g) {
   Object.assign(g, { index, dial: 50, guesses: {}, live: middlePositions(g, index), result: null, round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
 }
 
+// Stop waiting on someone who left.
+export function depart(g, me) {
+  const here = present(g);
+  if (g.phase === 'write' && here.length && here.every(p => g.submitted[p.id])) finishWriting(g);
+  if (g.phase === 'guess' && g.settings.solo && !g.result) {
+    delete g.live[me.id];
+    const writer = g.queue[g.index].owner;
+    if (Object.keys(g.guesses).length && here.every(p => p.id === writer || p.id in g.guesses)) reveal(g);
+  }
+}
+
 export const actions = {
   // Everyone hands in all of their hints at once. A few seconds of grace lets a last-second auto-submit through.
   submit(g, me, { hints }) {
@@ -96,7 +108,7 @@ export const actions = {
       if (b) b.hint = String(h.text || '').trim().slice(0, 60);
     });
     g.submitted[me.id] = true;
-    if (g.players.every(p => g.submitted[p.id])) finishWriting(g);
+    if (present(g).every(p => g.submitted[p.id])) finishWriting(g);
   },
   // A few seconds of grace after the timer lets everyone's automatic last-second submit arrive first.
   tick(g) {
@@ -119,7 +131,7 @@ export const actions = {
     if (me.id in g.guesses) return; // A locked solo guess cannot be changed by a repeat request.
     g.guesses[me.id] = clamp(at);
     const writer = g.queue[g.index].owner;
-    if (g.players.every(p => p.id === writer || p.id in g.guesses)) reveal(g);
+    if (present(g).every(p => p.id === writer || p.id in g.guesses)) reveal(g);
   },
   tally(g) { reveal(g); },
   pause(g, me) {
@@ -143,7 +155,7 @@ export function view(g, me) {
   if (g.phase === 'write') {
     // Others' progress is only sent once you have submitted, so your typing is never redrawn.
     const done = !!g.submitted[me.id];
-    Object.assign(out, { deadline: g.deadline, boards: g.boards.filter(b => b.owner === me.id), submitted: done, waiting: done ? g.players.filter(p => !g.submitted[p.id]).map(p => p.id) : null });
+    Object.assign(out, { deadline: g.deadline, boards: g.boards.filter(b => b.owner === me.id), submitted: done, waiting: done ? present(g).filter(p => !g.submitted[p.id]).map(p => p.id) : null });
   }
   if (g.phase === 'guess') {
     const b = g.queue[g.index];

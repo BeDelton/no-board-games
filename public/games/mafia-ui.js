@@ -18,7 +18,7 @@ function circle(sel) {
 }
 function game() {
   const { me, phase, players } = S, night = phase === 'night';
-  const news = S.log.slice(-2).map(l => `<p class="news">${esc(l)}</p>`).join('');
+  const news = S.log.slice(-1).map(l => `<p class="news">${esc(l)}</p>`).join('');
   if (phase === 'over') {
     const mafia = players.filter(p => p.role === 'mafia'), town = players.filter(p => p.role !== 'mafia');
     const alive = players.filter(p => p.alive), dead = players.filter(p => !p.alive);

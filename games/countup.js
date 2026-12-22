@@ -1,6 +1,8 @@
 import { randomInt } from 'node:crypto';
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 
+export const AWAY_MS = 60000;
+
 export const defaults = () => ({ lives: 0, levels: 3, tutorial: true });
 export const clean = s => ({
   lives: Math.min(9, Math.max(0, Math.floor(Number(s.lives)) || 0)), // 0 = one per player, up to 4
@@ -11,7 +13,7 @@ export const clean = s => ({
 function deal(g) {
   const deck = Array.from({ length: 100 }, (_, i) => i + 1);
   for (let i = deck.length - 1; i > 0; i--) { const j = randomInt(i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-  g.players.forEach(p => { p.hand = deck.splice(0, g.level).sort((a, b) => a - b); });
+  g.players.forEach(p => { p.hand = p.left ? [] : deck.splice(0, g.level).sort((a, b) => a - b); });
   g.pile = [];
 }
 
@@ -27,6 +29,22 @@ export function start(g) {
 }
 
 const highest = g => Math.floor(100 / g.players.length);
+
+// Once every hand is empty: win, or deal the next level.
+function finishLevel(g, event) {
+  if (!g.players.every(p => !p.hand.length)) return;
+  if (g.level >= g.levels) return Object.assign(g, { phase: 'over', won: true, round: g.round + 1 });
+  g.level++;
+  deal(g);
+  g.round++;
+  g.event = { id: Date.now() + 1, ...(event || {}), level: g.level };
+}
+
+export function depart(g, me) {
+  if (g.phase !== 'play') return;
+  me.hand = [];
+  if (g.players.some(p => !p.left)) finishLevel(g);
+}
 
 export const actions = {
   // After winning, the host can keep going with one more level at a time. Lives carry over.
@@ -55,13 +73,16 @@ export const actions = {
       g.event = event;
       if (g.lives <= 0) return Object.assign(g, { phase: 'over', won: false, round: g.round + 1 });
     }
-    if (g.players.every(p => !p.hand.length)) {
-      if (g.level >= g.levels) return Object.assign(g, { phase: 'over', won: true, round: g.round + 1 });
-      g.level++;
-      deal(g);
-      g.round++;
-      g.event = { id: Date.now() + 1, ...(event || {}), level: g.level };
-    }
+    finishLevel(g, event);
+  },
+  // Host only: throw away the cards of players who have gone quiet, so the level can finish.
+  force(g) {
+    if (g.phase !== 'play') return;
+    const gone = g.players.filter(p => p.hand.length && p.seen && Date.now() - p.seen > AWAY_MS);
+    if (!gone.length) fail('Everyone with cards is still connected.');
+    gone.forEach(p => { p.hand = []; });
+    g.round++;
+    finishLevel(g);
   }
 };
 

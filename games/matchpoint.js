@@ -14,8 +14,9 @@ export const clean = s => ({
 });
 
 // Capitals, accents, punctuation, spaces, articles and a trailing "s" never make two answers differ.
+// Letters and numbers from any language count, and so do emoji.
 const norm = t => {
-  const words = String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').split(' ').filter(Boolean);
+  const words = String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\uFE0F]/g, '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\p{Extended_Pictographic}\p{Regional_Indicator} ]/gu, '').split(' ').filter(Boolean);
   const kept = words.length > 1 ? words.filter(w => !['the', 'a', 'an'].includes(w)) : words;
   return kept.join('').replace(/(?<=.{3})s$/, '');
 };
@@ -49,7 +50,7 @@ function reveal(g) {
   const list = Object.values(groups).sort((a, b) => rank(a) - rank(b));
   // Exactly two matching answers score. One, or three or more, score nothing.
   list.filter(x => x.ids.length === 2).forEach(x => x.ids.forEach(id => { g.players.find(p => p.id === id).score++; }));
-  g.result = { groups: list, silent: g.players.filter(p => !g.answers[p.id] || !norm(g.answers[p.id])).map(p => p.id) };
+  g.result = { groups: list, silent: g.players.filter(p => !p.left && (!g.answers[p.id] || !norm(g.answers[p.id]))).map(p => p.id) };
   g.phase = 'reveal';
   g.round++;
   g.advanceAt = Date.now() + INTERMISSION_MS;
@@ -64,6 +65,11 @@ function advance(g) {
   openRound(g);
 }
 
+export function depart(g) {
+  const here = g.players.filter(p => !p.left);
+  if (g.phase === 'answer' && here.length && here.every(p => g.answers[p.id])) reveal(g);
+}
+
 export const actions = {
   answer(g, me, { text }) {
     if (g.phase !== 'answer' || Date.now() > g.deadline + 3000) fail('That round has ended.');
@@ -71,7 +77,7 @@ export const actions = {
     text = String(text || '').trim().slice(0, 40);
     if (!norm(text)) fail('Type an answer first.');
     g.answers[me.id] = text;
-    if (g.players.every(p => g.answers[p.id])) reveal(g);
+    if (g.players.every(p => p.left || g.answers[p.id])) reveal(g);
   },
   // A few seconds of grace after the timer lets everyone's automatic last-second answer arrive first.
   tick(g) {

@@ -9,11 +9,42 @@ import * as matchpoint from '../games/matchpoint.js';
 // Add each new game here.
 const GAMES = { mafia, imposter, dial, countup, matchpoint };
 const gameOf = g => GAMES[g.game] || mafia;
-const view = (g, me) => ({ code: g.code, game: g.game, ...gameOf(g).view(g, me) });
+// Phones check in every few seconds. After this long without one, a player counts as away.
+const AWAY_MS = countup.AWAY_MS;
+const SEEN_EVERY_MS = 10000; // how often a check-in is written down
+const isAway = p => !!p.seen && Date.now() - p.seen > AWAY_MS;
+
+function view(g, me) {
+  const v = gameOf(g).view(g, me);
+  v.players = v.players.map(x => {
+    const p = g.players.find(q => q.id === x.id);
+    return { ...x, left: !!p?.left, away: !!p && isAway(p) };
+  });
+  // `now` lets each phone correct its timers for a wrong clock.
+  return { code: g.code, game: g.game, now: Date.now(), ...v };
+}
+
+// Record that this player is here, and replace a host who has left or gone quiet.
+function checkIn(g, me) {
+  if (!me || me.left) return;
+  if (!me.seen || Date.now() - me.seen > SEEN_EVERY_MS) me.seen = Date.now();
+  const host = g.players.find(p => p.id === g.host);
+  if (!host || host.left || isAway(host)) g.host = me.id;
+}
+
+// The only phases where a leaving player's seat can be removed outright.
+const finished = g => g.phase === 'lobby' || g.phase === 'over' || (g.game === 'imposter' && g.phase === 'reveal');
+
+// Basic per-address limits, so one visitor cannot flood the database or guess room codes.
+const WINDOW_S = 600, MAX_CREATES = 20, MAX_MISSES = 30;
+const COUNT = "local n=redis.call('INCR',KEYS[1]) if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]) end return n";
+const hit = key => redis('EVAL', COUNT, 1, key, WINDOW_S).then(Number);
+const addressOf = req => String(req.headers?.['x-real-ip'] || req.headers?.['x-forwarded-for'] || 'unknown').split(',')[0].trim();
 
 const TTL = 6 * 3600;
 
 let client;
+export const useClient = c => { client = Promise.resolve(c); }; // for tests
 async function redis(...cmd) {
   if (!client) {
     client = createClient({ url: process.env.REDIS_URL });
@@ -29,14 +60,21 @@ const save = g => redis('SET', 'room:' + g.code, JSON.stringify(g), 'EX', TTL);
 function newPlayer(name) {
   name = String(name || '').trim().slice(0, 16);
   if (!name) fail('Enter your name.');
-  return { id: randomUUID().slice(0, 8), token: randomUUID(), name, alive: true, role: null, notes: [] };
+  return { id: randomUUID().slice(0, 8), token: randomUUID(), name, alive: true, role: null, notes: [], seen: Date.now() };
 }
 
 const actions = {
   leave(g, me) {
-    // Mid-game the seat stays so roles are not disturbed; the host job still moves on.
-    if (g.phase === 'lobby' || g.phase === 'over') g.players = g.players.filter(p => p !== me);
-    if (g.host === me.id) g.host = g.players.find(p => p !== me)?.id || null;
+    // Mid-game the seat stays so roles are not disturbed, but nothing waits on it any more.
+    if (finished(g)) g.players = g.players.filter(p => p !== me);
+    else {
+      me.left = true;
+      gameOf(g).depart(g, me);
+    }
+    if (g.host === me.id) {
+      const others = g.players.filter(p => p !== me && !p.left);
+      g.host = (others.find(p => !isAway(p)) || others[0])?.id || null;
+    }
   },
   kick(g, me, { id }) {
     if (id === me.id) fail('You cannot kick yourself.');
@@ -46,10 +84,14 @@ const actions = {
     if (!Object.hasOwn(GAMES, game)) fail('That game is not available yet.');
     Object.assign(g, { game, settings: GAMES[game].defaults() });
   },
-  settings(g, me, { settings }) { g.settings = gameOf(g).clean(settings); },
+  settings(g, me, { settings }) {
+    if (!settings || typeof settings !== 'object') fail('Invalid settings.');
+    g.settings = gameOf(g).clean(settings);
+  },
   start(g) { gameOf(g).start(g); },
   lobby(g) {
     Object.assign(g, { phase: 'lobby', winner: null, log: [], picks: {} });
+    g.players = g.players.filter(p => !p.left);
     g.players.forEach(p => Object.assign(p, { alive: true, role: null, notes: [] }));
   }
 };
@@ -62,7 +104,7 @@ async function update(code, fn) {
   const key = 'room:' + code;
   for (let i = 0; i < 8; i++) {
     const raw = await redis('GET', key);
-    if (!raw) fail('No room with that code.');
+    if (!raw) throw Object.assign(new Error('No room with that code.'), { user: true, noRoom: true });
     const g = JSON.parse(raw);
     const out = await fn(g);
     const next = JSON.stringify(g);
@@ -79,7 +121,10 @@ export default async function handler(req, res) {
     const body = req.body || {};
     const { action, token } = body;
 
+    const address = addressOf(req);
+
     if (action === 'create') {
+      if (await hit('limit:create:' + address) > MAX_CREATES) fail('Too many new rooms. Wait a few minutes and try again.');
       const me = newPlayer(body.name);
       for (let i = 0; i < 5; i++) {
         const code = Array.from({ length: 4 }, () => pick('ABCDEFGHJKLMNPQRSTUVWXYZ')).join('');
@@ -91,11 +136,12 @@ export default async function handler(req, res) {
     }
 
     const code = String(body.code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-    const load = async () => JSON.parse(await redis('GET', 'room:' + code) || 'null') || fail('No room with that code.');
+    if (action === 'join' && Number(await redis('GET', 'limit:miss:' + address)) >= MAX_MISSES) fail('Too many wrong codes. Wait a few minutes and try again.');
 
     if (action === 'state') {
       const state = await update(code, async g => {
         const me = g.players.find(p => p.token === token) || fail('You are not in this room.');
+        checkIn(g, me);
         const tick = gameOf(g).actions.tick;
         if (tick) tick(g, me, body);
         return view(g, me);
@@ -117,6 +163,7 @@ export default async function handler(req, res) {
         if (!me) fail('You are not in this room.');
         const act = actions[action] && Object.hasOwn(actions, action) ? actions[action] : Object.hasOwn(gameOf(g).actions, action) ? gameOf(g).actions[action] : null;
         if (!act) fail('Unknown action.');
+        if (action !== 'leave') checkIn(g, me);
         if (hostOnly.includes(action) && g.host !== me.id) fail('Only the host can do that.');
         if (['kick', 'choose', 'start', 'settings'].includes(action) && g.phase !== 'lobby') fail('The game is already running.');
         act(g, me, body);
@@ -125,6 +172,7 @@ export default async function handler(req, res) {
     });
     res.json(out);
   } catch (e) {
+    if (e.noRoom) await hit('limit:miss:' + addressOf(req)).catch(err => console.error(err));
     if (!e.user) console.error(e);
     res.status(e.user ? 400 : 500).json({ error: e.user ? e.message : 'Server error. Try again.' });
   }

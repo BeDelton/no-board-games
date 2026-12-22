@@ -49,7 +49,7 @@ function glide() {
   if (svg.querySelector('.needle')) glideFrame = requestAnimationFrame(glide);
 }
 function syncGlide() {
-  const shouldRun = !document.hidden && S?.game === 'dial' && document.querySelector('#dial .needle');
+  const shouldRun = typeof S !== 'undefined' && !document.hidden && S?.game === 'dial' && document.querySelector('#dial .needle');
   if (shouldRun && !glideFrame) glideFrame = requestAnimationFrame(glide);
   if (!shouldRun && glideFrame) {
     cancelAnimationFrame(glideFrame);

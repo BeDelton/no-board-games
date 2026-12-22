@@ -42,6 +42,7 @@ function play() {
   <div class="cu-pile">${top ? stack + card(top.card, 'top') : '<div class="cu-card top cu-empty">Play cards here</div>'}</div>
   <p style="text-align:center">${top ? `${name(top.by)} played ${top.card}` : 'Nobody has played yet'}</p>
   ${n ? `<div class="cu-hand">${hand}</div><p class="cu-action" role="status">${action}</p>` : '<p class="cu-action" role="status"><b>Your cards are all played.</b> Wait for the others.</p>'}
+  ${me.host && players.some(p => p.away && p.count) ? '<button data-a="force">Discard cards of disconnected players</button>' : ''}
   <button class="leave-link" data-a="leave">Leave game</button>`;
 }
 
