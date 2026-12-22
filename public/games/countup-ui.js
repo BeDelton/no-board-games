@@ -25,10 +25,17 @@ function play() {
   const n = me.hand.length, step = Math.min(3.8, (21 - 3.6) / Math.max(1, n - 1));
   const up = chosen && me.hand.includes(Number(chosen)) ? chosen : null;
   const hand = me.hand.map((c, i) => `<button class="cu-card ${String(c) === up ? 'up' : ''}" style="margin-left:${i ? step - 3.6 : 0}rem;z-index:${i}" data-card="${c}" aria-pressed="${String(c) === up}" ${i ? 'disabled' : ''}>${c}</button>`).join('');
-  return `<h1>Level ${level}${S.bonus ? ' · bonus' : ` of ${levels}`}</h1>${hearts(lives, maxLives)}<div class="cu-players">${others}</div>
+  const totalCards = players.length * level;
+  const remainingCards = n + players.filter(p => p.id !== me.id).reduce((sum, p) => sum + p.count, 0);
+  const clearedCards = Math.max(0, totalCards - remainingCards);
+  const progress = Math.min(100, Math.round(clearedCards / Math.max(1, totalCards) * 100));
+  const action = n ? (up ? 'Tap the raised card again to play it.' : 'Your lowest card is ready. Raise it, then tap again to play.') : 'Your hand is empty. Stay quiet and wait for the others.';
+  return `<div class="cu-heading"><h1>Level ${level}${S.bonus ? ' · bonus' : ` of ${levels}`}</h1><span>${clearedCards} / ${totalCards} cards cleared</span></div>
+  <div class="cu-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><i style="width:${progress}%"></i></div>
+  ${hearts(lives, maxLives)}<div class="cu-players">${others}</div>
   <div class="cu-pile">${top ? stack + card(top.card, 'top') : '<div class="cu-card top cu-empty">Play cards here</div>'}</div>
   <p style="text-align:center">${top ? `${name(top.by)} played ${top.card}` : 'Nobody has played yet'}</p>
-  ${n ? `<div class="cu-hand">${hand}</div><p style="text-align:center">${up ? 'Tap the raised card again to play it.' : 'Tap your lowest card to raise it, tap again to play. No talking.'}</p>` : '<p style="text-align:center"><b>Your cards are all played.</b> Wait for the others.</p>'}
+  ${n ? `<div class="cu-hand">${hand}</div><p class="cu-action" role="status">${action}</p>` : '<p class="cu-action" role="status"><b>Your cards are all played.</b> Wait for the others.</p>'}
   <button data-a="leave">Leave game</button>`;
 }
 
