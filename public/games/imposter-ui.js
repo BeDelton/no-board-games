@@ -14,8 +14,15 @@ function play() {
   const name = id => esc(players.find(p => p.id === id)?.name || 'Someone who left');
   const turns = order ? `<h2>Speaking order</h2><ol>${order.map(id => `<li>${name(id)}</li>`).join('')}</ol>` : starter ? `<h2>${name(starter)} starts</h2>` : '';
   const end = phase === 'reveal'
-    ? `<h2>The word was ${esc(S.word)}</h2><p>Imposters: ${players.filter(p => p.imposter).map(p => esc(p.name)).join(', ')}</p>${me.host ? '<button class="go" data-a="lobby">Play again</button>' : ''}`
-    : (S.settings.online ? ballot() : '') + (me.host ? `<button ${S.settings.online ? '' : 'class="go"'} data-a="force">${S.settings.online ? 'End game and reveal' : 'Reveal imposters'}</button>` : '');
+    ? (() => {
+        const imposters = players.filter(p => p.imposter), crew = players.filter(p => !p.imposter);
+        const roles = players.map(p => \`<li><span class="name">\${esc(p.name)}</span><b>\${p.imposter ? 'Imposter' : 'Crew'}</b></li>\`).join('');
+        return \`<section class="end-board"><p class="eyebrow">Imposter · \${S.round} voting rounds</p><h1>\${S.winner === 'crew' ? 'Crew wins!' : 'Imposters win!'}</h1>
+          <div class="end-champion">The word was “\${esc(S.word)}”<small>\${esc(S.category || 'Secret word')}</small></div>
+          <div class="end-stats"><div class="end-stat"><b>\${imposters.length}</b><span>Imposters</span></div><div class="end-stat"><b>\${crew.length}</b><span>Crew</span></div><div class="end-stat"><b>\${S.round}</b><span>Voting rounds</span></div></div>
+          <h2>Who was who</h2><ul class="roster">\${roles}</ul>\${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}</section>\`;
+      })()
+    : (S.settings.online ? ballot() : '') + (me.host ? \`<button \${S.settings.online ? '' : 'class="go"'} data-a="force">\${S.settings.online ? 'End game and reveal' : 'Reveal imposters'}</button>\` : '');
   // The closed box is identical for everyone, and its size never changes.
   return `<h1>Imposter</h1><button id="word" style="height:11rem;text-align:center;font-size:1.4rem;white-space:pre-line;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;border-color:var(--accent)">${held ? secret() : CLOSED}</button>
   ${turns}${end}<button data-a="leave">Leave game</button>`;
