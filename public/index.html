@@ -8,10 +8,10 @@
 <style>
 :root{--bg:#f3ead9;--panel:#fffaf0;--ink:#26201b;--accent:#d2461f;--blood:#b8232f;--sun:#f2c14e;--line:2px solid var(--ink);--slab:"Alfa Slab One",Georgia,serif;color-scheme:light}
 *{-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100dvh;color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-/* Rays live on the page background so the bounce at the top and bottom shows rays, not a blank strip.
-   The pattern is mirror-symmetric, so repeated tiles join with no seam. */
-html{background:repeating-conic-gradient(from -3deg at 50% 50%,#f3ead9 0 6deg,#efe4cc 6deg 12deg) 0 0/100% 220vh repeat,var(--bg)}
+html{min-height:100%;background-color:var(--bg);background-image:repeating-conic-gradient(from -3deg at 50% 50%,#f3ead9 0 6deg,#efe4cc 6deg 12deg);background-attachment:fixed}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;-webkit-text-size-adjust:100%;background:transparent}
+/* Let Safari paint the root background through the safe-area regions.
+   A fixed pseudo-element is clipped to the visual viewport on some iPhones. */
 main{max-width:30rem;margin:auto;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1.5rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
 h1,h2{font-family:var(--slab);font-weight:400;line-height:1.1;margin:1.1rem 0 .6rem}h1{font-size:2.2rem}h2{font-size:1.25rem}
 p{margin:.5rem 0}
@@ -72,6 +72,11 @@ button.armed{background:var(--blood)!important;color:#fff!important;border-color
 @keyframes armpulse{from{box-shadow:0 3px 0 var(--ink),0 0 0 0 #b8232f66}to{box-shadow:0 3px 0 var(--ink),0 0 0 .5rem #b8232f00}}
 .roster button.armed{font-size:.75rem}
 .hostnote{font:400 .75rem "Atkinson Hyperlegible",system-ui,sans-serif;opacity:.8}
+.lobby-alert{display:flex;align-items:center;gap:.8rem;margin:.8rem 0 .45rem;padding:.85rem 1rem;background:#fff0d2;border:2px solid var(--blood);border-radius:.9rem;box-shadow:0 3px 0 var(--ink);font-weight:700}
+.lobby-alert .alert-mark{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--blood);color:#fff;font:1.2rem var(--slab)}
+.lobby-alert p{margin:0}.lobby-alert small{display:block;font-size:.82rem;font-weight:400}
+button.go:disabled{opacity:1;background:#d8cbb4;color:#51483d;border-color:#51483d;box-shadow:0 3px 0 #51483d}
+button.go:disabled::after{content:"";}
 </style>
 <link rel="stylesheet" href="/games/mafia.css">
 <link rel="stylesheet" href="/games/countup.css">
@@ -151,7 +156,12 @@ function lobby() {
     ${Object.values(Games).some(g => /match ?point/i.test(g.name)) ? '' : `<button class="gcard" aria-disabled="true"><span class="gtop"><b>Match Point</b><small>3+ players</small></span><span class="gart">${gameCardArt('matchpoint')}</span><span class="gtext">${gameCardBlurb('matchpoint')}</span></button>`}
     <div class="gcard soon" aria-disabled="true"><span class="gtop"><b>Coming soon</b></span><span class="gart"><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="80" cy="50" r="34" fill="none" stroke="#26201b" stroke-width="3" stroke-dasharray="7 7"/><text x="80" y="66" font-size="44" text-anchor="middle" font-family="Alfa Slab One,Georgia,serif" fill="#26201b">?</text></svg></span><span class="gtext">Secret roles, hidden teams and sneaky votes.</span></div></div></div>
   <h2>Rules · ${esc(Games[S.game].name)} <small class="hostnote">(Host only)</small></h2><div class="card">${Games[S.game].rules(S.settings, off)}</div>
-  ${S.me.host ? '<button class="go" data-a="start">Start game</button>' : '<p class="wait">Waiting for the host to start…</p>'}<button data-a="leave">Leave room</button>`;
+  ${S.players.length < Games[S.game].min
+    ? `<div class="lobby-alert" role="status"><span class="alert-mark" aria-hidden="true">!</span><p>Not enough players yet<small>${Games[S.game].name} needs ${Games[S.game].min} players. You have ${S.players.length} — invite ${Games[S.game].min - S.players.length} more to start.</small></p></div>`
+    : `<p class="wait">${S.players.length} players in the room. You're ready to start!</p>`}
+  ${S.me.host
+    ? `<button class="go" data-a="start" ${S.players.length < Games[S.game].min ? 'disabled' : ''}>${S.players.length < Games[S.game].min ? `Waiting for ${Games[S.game].min - S.players.length} more players` : 'Start game'}</button>`
+    : '<p class="wait">Waiting for the host to start…</p>'}<button data-a="leave">Leave room</button>`;
 }
 // ---- Host-only tools are labelled "(Host only)" and need a second tap to confirm.
 const HOST_ACTIONS = new Set(['start', 'kick', 'force', 'tally', 'lobby', 'more', 'next']);
@@ -233,7 +243,17 @@ document.addEventListener('click', async e => {
   if (b.dataset.pick) { chosen = b.dataset.pick; return render(); }
   const a = b.dataset.a;
   if (!a) return;
-  if (a === 'share') { await navigator.clipboard.writeText(`${location.origin}/?room=${S.code}`); b.textContent = 'Link copied'; return; }
+  if (a === 'share') {
+    const url = `${location.origin}/?room=${S.code}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      b.textContent = 'Link copied!';
+      setTimeout(() => { if (b.isConnected) b.textContent = 'Copy invite link'; }, 1800);
+    } catch {
+      window.prompt('Copy this invite link:', url);
+    }
+    return;
+  }
   const data = a === 'create' || a === 'join' ? { name: $('#name').value, token: null, code: $('#code').value } : a === 'kick' ? { id: b.dataset.id } : a === 'pick' ? { target: chosen, phase: S.phase, round: S.round } : {};
   b.disabled = true;
   await api(a, data);
