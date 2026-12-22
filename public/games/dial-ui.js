@@ -139,9 +139,8 @@ function play() {
       : writer && settings.solo ? Object.entries(S.live || {}).map(([id, v]) => [id, v, who(id)])
       : [[settings.solo ? me.id : 'dial', at, '']];
     if (canMove) cur[needles[0][0]] = at;
-    const animateNeedles = canMove || (writer && settings.solo) || !!result?.rows;
     body = `<p class="dc-round-intro">Hint ${S.index + 1} of ${S.total}, by ${name(board.owner)}${settings.solo ? '' : ` · Team score ${S.team}`}</p>
-      <h2 style="text-align:center">“${esc(board.hint)}”</h2>${dial(board.target, needles, animateNeedles, canMove)}${ends(board)}`;
+      <h2 style="text-align:center">“${esc(board.hint)}”</h2>${dial(board.target, needles, true, canMove)}${ends(board)}`;
     if (result) {
       body += result.rows
         ? result.rows.map(r => `<div class="dc-result">${name(r.id)}: +${r.pts}</div>`).join('') + `<div class="dc-result">${name(board.owner)} (hint): +${result.bonus}</div>`
@@ -208,8 +207,16 @@ function turn(e) {
   const n = svg.querySelector('.needle');
   cur[n.dataset.k] = local; n.dataset.v = local;
   n.setAttribute('transform', `rotate(${local * 1.8} 100 100)`);
-  // Share the position while dragging so others can watch it move.
-  if (Date.now() - sentAt > 500) { sentAt = Date.now(); api('move', { at: local, n: S.index }); }
+  // Share the position while dragging so others can watch it move. At most twice a second,
+  // and the last position is still sent if the finger stops moving.
+  clearTimeout(shareTimer);
+  const wait = 500 - (Date.now() - sentAt);
+  if (wait <= 0) share(); else shareTimer = setTimeout(share, wait);
+}
+let shareTimer;
+function share() {
+  if (!dragging || local === null) return;
+  sentAt = Date.now(); api('move', { at: local, n: S.index });
 }
 document.addEventListener('pointerdown', e => { if (e.target.closest?.('#dial[data-interactive="true"]')) { dragging = true; turn(e); } });
 document.addEventListener('pointermove', e => { if (dragging) turn(e); });
