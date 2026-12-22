@@ -23,7 +23,7 @@ export function start(g) {
       const [left, right] = deck.pop().split('/');
       boards.push({ id: p.id + i, owner: p.id, left, right, target: 3 + randomInt(95), hint: '' });
     }
-    p.score = 0;
+    p.score = 0; p.hintPts = 0; p.guessPts = 0;
   });
   Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, submitted: {}, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
 }
@@ -42,17 +42,20 @@ function reveal(g) {
   if (!g.settings.solo) {
     const pts = points(g.dial, b.target);
     g.team += pts;
+    // Who gets credit: the writer for the hint, everyone else for guessing it.
+    if (writer) writer.hintPts = (writer.hintPts || 0) + pts;
+    g.players.forEach(p => { if (p.id !== b.owner) p.guessPts = (p.guessPts || 0) + pts; });
     g.result = { pts };
     return;
   }
   let bonus = 0;
   const rows = Object.entries(g.guesses).map(([id, at]) => {
     const pts = points(at, b.target), p = g.players.find(x => x.id === id);
-    if (p) p.score += pts;
+    if (p) { p.score += pts; p.guessPts = (p.guessPts || 0) + pts; }
     bonus += pts === 4 ? 2 : pts ? 1 : 0;
     return { id, at, pts };
   });
-  if (writer) writer.score += bonus;
+  if (writer) { writer.score += bonus; writer.hintPts = (writer.hintPts || 0) + bonus; }
   g.result = { rows, bonus };
 }
 
@@ -102,7 +105,7 @@ export const actions = {
 export function view(g, me) {
   const out = {
     phase: g.phase, round: g.round, settings: g.settings, me: { id: me.id, host: g.host === me.id },
-    players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, score: p.score || 0 }))
+    players: g.players.map(p => ({ id: p.id, name: p.name, host: p.id === g.host, score: p.score || 0, hintPts: p.hintPts || 0, guessPts: p.guessPts || 0 }))
   };
   if (g.phase === 'write') {
     // Others' progress is only sent once you have submitted, so your typing is never redrawn.
