@@ -39,13 +39,18 @@ function play() {
       return `<div class="mp-group ${kind}" style="animation-delay:${i * .7}s"><span class="mp-tag">${tag}</span><b>${esc(g.answer)}</b><small>${g.ids.map(name).join(', ')}</small></div>`;
     }).join('');
     const delay = groups.length * .7;
-    return `${head}<div class="mp-prompt" style="font-size:1.4rem">${esc(S.prompt)}</div>${cards}
+    return `${head}<div class="mp-prompt mp-round-intro" style="font-size:1.4rem">${esc(S.prompt)}</div>${cards}
     ${silent.length ? `<p>No answer: ${silent.map(name).join(', ')}</p>` : ''}
     <h2>Scores</h2><ul class="roster">${[...players].sort((a, b) => b.score - a.score).map(p => `<li><span class="name">${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ul>
     ${me.host ? `<button class="go" data-d="next" style="animation:mpin .5s ${delay}s both">${n + 1 < total ? 'Next round' : 'See final scores'}</button>` : '<p class="wait">Waiting for the host.</p>'}<button data-a="leave">Leave game</button>`;
   }
-  return `<h1>Final scores</h1><ul class="roster">${[...players].sort((a, b) => b.score - a.score).map(p => `<li><span class="name">${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ul>
-  ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button data-a="leave">Leave game</button>`;
+  const ranked = [...players].sort((a, b) => b.score - a.score);
+  const high = ranked[0]?.score ?? 0;
+  const winners = ranked.filter(p => p.score === high);
+  const headline = winners.length === 1 ? `${esc(winners[0].name)} wins!` : winners.length > 1 ? "It's a tie!" : 'Game complete';
+  const rows = ranked.map((p, i) => `<li class="${p.score === high ? 'mp-leader' : ''}"><span class="name"><small class="mp-rank">${i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? '3rd' : `${i + 1}th`}</small>${esc(p.name)}${p.score === high ? '<small class="mp-winner-tag">WINNER</small>' : ''}</span><b>${p.score}</b></li>`).join('');
+  return `<div class="mp-final"><p class="eyebrow">Match Point · ${total} rounds</p><h1>Final scores</h1><div class="mp-champion">${headline}<small>${high} ${high === 1 ? 'point' : 'points'}</small></div><ul class="roster">${rows}</ul>
+  ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button data-a="leave">Leave game</button></div>`;
 }
 
 const chip = (t, c = '', d = 0) => `<span class="mp-chip ${c}" style="animation-delay:${d}s">${t}</span>`;
@@ -94,7 +99,7 @@ document.addEventListener('click', e => {
 setInterval(() => {
   if (S?.game !== 'matchpoint' || S.phase !== 'answer') return;
   const el = $('#clock');
-  if (el) el.textContent = clock();
+  if (el) { const left = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); el.textContent = clock(); el.classList.toggle('urgent', left <= 3); el.classList.toggle('warning', left > 3 && left <= 10); }
   if (Date.now() >= S.deadline) {
     // Time is up: lock in whatever has been typed, as Dead Center does, then let the server move on.
     if (!S.me.answer && !sending && !autoSent && (draft || $('#ans')?.value || '').trim()) { autoSent = true; submit(); }
