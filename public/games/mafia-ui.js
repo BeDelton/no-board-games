@@ -27,7 +27,7 @@ function game() {
     return `<section class="end-board"><p class="eyebrow">Mafia · ${S.round} rounds</p><h1>${S.winner === 'town' ? 'The villagers win' : 'The Mafia win'}</h1><div class="end-champion">${winners.length} winning ${S.winner === 'town' ? 'villagers' : 'Mafia'}<small>${alive.length} survived · ${dead.length} eliminated</small></div>
       <div class="end-stats"><div class="end-stat"><b>${S.round}</b><span>Rounds played</span></div><div class="end-stat"><b>${mafia.length}</b><span>Mafia revealed</span></div><div class="end-stat"><b>${alive.length}</b><span>Survivors</span></div></div>
       <h2>Final roles</h2><ul class="roster">${roles}</ul>${news}
-      ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button class="leave-link" data-a="leave">Leave room</button></section>`;
+      ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button class="leave-link" data-a="leave">Leave game</button></section>`;
   }
   const prompt = !night ? 'Discuss, then vote to eliminate a player' : { mafia: 'Choose a player for the Mafia to target', doctor: 'Choose a player to protect tonight', detective: 'Choose a player to investigate', villager: 'Choose a player you suspect' }[me.role];
   const sel = me.pick || chosen;
