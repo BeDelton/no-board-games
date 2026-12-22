@@ -53,7 +53,7 @@ const actions = {
     g.players.forEach(p => Object.assign(p, { alive: true, role: null, notes: [] }));
   }
 };
-const hostOnly = ['kick', 'choose', 'settings', 'start', 'force', 'tally', 'lobby', 'next'];
+const hostOnly = ['kick', 'choose', 'settings', 'start', 'force', 'tally', 'lobby', 'next', 'pause'];
 
 // Read the room, change it, and write it back only if nobody else changed it in between.
 // That is two database round trips (the old lock took five) and players never wait in line.
