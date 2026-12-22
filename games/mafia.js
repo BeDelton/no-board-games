@@ -2,10 +2,11 @@ import { randomInt } from 'node:crypto';
 
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 const pick = a => a[randomInt(a.length)];
+const INTERMISSION_MS = 10000;
 const alive = g => g.players.filter(p => p.alive);
 
 export const defaults = () => ({ mafia: 1, detective: true, doctor: true, selfSave: true, reveal: true, tutorial: true });
-export const clean = s => ({ mafia: Math.min(5, Math.max(1, Number(s.mafia) || 1)), detective: !!s.detective, doctor: !!s.doctor, selfSave: !!s.selfSave, reveal: !!s.reveal, tutorial: !!s.tutorial });
+export const clean = s => ({ mafia: Math.min(5, Math.max(1, Math.floor(Number(s.mafia)) || 1)), detective: !!s.detective, doctor: !!s.doctor, selfSave: !!s.selfSave, reveal: !!s.reveal, tutorial: !!s.tutorial });
 
 // Most-picked id. Ties: random (night) or nobody (day vote).
 function tally(ids, randomTie) {
@@ -34,7 +35,7 @@ function resolve(g) {
     else g.log.push('Morning comes. Nobody died.');
     g.event = { id: Date.now(), type: 'night', out: out?.id || null };
     g.picks = {};
-    if (!checkWin(g)) g.phase = 'day';
+    if (!checkWin(g)) { g.phase = 'day'; g.advanceAt = Date.now() + INTERMISSION_MS; g.advanceRemaining = null; g.paused = false; }
   } else {
     const out = g.players.find(p => p.id === tally(living.map(p => g.picks[p.id]).filter(Boolean), false));
     const votes = {};
@@ -42,7 +43,7 @@ function resolve(g) {
     if (out) out.alive = false;
     g.event = { id: Date.now(), type: 'vote', votes, out: out?.id || null, role: out && g.settings.reveal ? out.role : null };
     g.picks = {};
-    if (!checkWin(g)) { g.phase = 'night'; g.round++; g.log.push('Night falls. Everyone, make your choice.'); }
+    if (!checkWin(g)) { g.phase = 'night'; g.round++; g.advanceAt = Date.now() + INTERMISSION_MS; g.advanceRemaining = null; g.paused = false; g.log.push('Night falls. Everyone, make your choice.'); }
   }
 }
 
@@ -59,8 +60,16 @@ export function start(g) {
   }
 
 export const actions = {
+  tick(g) { if (!g.paused && g.advanceAt && Date.now() >= g.advanceAt) { g.advanceAt = null; g.advanceRemaining = null; } },
+  pause(g, me) {
+    if (g.host !== me.id) fail('Only the host can do that.');
+    if (g.paused) { g.advanceAt = Date.now() + Math.max(0, g.advanceRemaining || 0); g.advanceRemaining = null; g.paused = false; }
+    else if (g.advanceAt) { g.advanceRemaining = Math.max(0, g.advanceAt - Date.now()); g.advanceAt = null; g.paused = true; }
+  },
+  next(g, me) { if (g.host !== me.id) fail('Only the host can do that.'); g.advanceAt = null; g.advanceRemaining = null; g.paused = false; },
   pick(g, me, { target, round, phase }) {
     if (!['night', 'day'].includes(g.phase) || g.phase !== phase || g.round !== round) fail('That turn has ended.');
+    if (g.paused || (g.advanceAt && Date.now() < g.advanceAt)) fail('The next phase has not started yet.');
     if (!me.alive) fail('Eliminated players cannot act.');
     if (g.picks[me.id]) fail('Your choice is already locked.');
     const t = g.players.find(p => p.id === target && p.alive);
@@ -80,7 +89,7 @@ export const actions = {
 export function view(g, me) {
   const mafia = me.role === 'mafia';
   return {
-    phase: g.phase, round: g.round, settings: g.settings, log: g.log, event: g.event || null, winner: g.winner,
+    phase: g.phase, round: g.round, settings: g.settings, log: g.log, event: g.event || null, winner: g.winner, advanceAt: g.advanceAt || null, advanceRemaining: g.advanceRemaining ?? null, paused: !!g.paused,
     me: { id: me.id, role: me.role, alive: me.alive, notes: me.notes, pick: g.picks[me.id] || null, host: g.host === me.id },
     players: g.players.map(p => ({
       id: p.id, name: p.name, alive: p.alive, host: p.id === g.host,

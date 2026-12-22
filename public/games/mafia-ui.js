@@ -10,7 +10,7 @@ function circle(sel) {
   const night = phase === 'night';
   return `<div class="circle ${n > 10 ? 'many' : ''}">${players.map((p, i) => {
     const a = Math.PI / 2 + (i - mine) * 2 * Math.PI / n;
-    const open = phase !== 'over' && me.alive && !me.pick && p.alive && !(night && me.role === 'mafia' && p.role === 'mafia') && !(night && me.role === 'doctor' && p.id === me.id && !S.settings.selfSave);
+    const open = phase !== 'over' && !S.advanceAt && !S.paused && me.alive && !me.pick && p.alive && !(night && me.role === 'mafia' && p.role === 'mafia') && !(night && me.role === 'doctor' && p.id === me.id && !S.settings.selfSave);
     const note = !p.alive || phase === 'over' ? p.role || 'out' : p.id === me.id ? 'you' : '';
     const voted = phase === 'day' && p.alive && !S.waiting.includes(p.name);
     return `<button class="seat ${p.alive ? '' : 'dead'} ${voted ? 'voted' : ''}" style="left:${50 + (n > 10 ? 42 : 32) * Math.cos(a)}%;top:${50 + (n > 10 ? 43 : 33) * Math.sin(a)}%" data-pick="${p.id}" aria-pressed="${sel === p.id}" ${open ? '' : 'disabled'}><span>${voted ? '✓ ' : ''}${esc(p.name)}</span><i></i><span>${note || '&nbsp;'}</span></button>`;
@@ -19,19 +19,38 @@ function circle(sel) {
 function game() {
   const { me, phase, players } = S, night = phase === 'night';
   const news = S.log.slice(-2).map(l => `<p class="news">${esc(l)}</p>`).join('');
-  if (phase === 'over') return `<h1>${S.winner === 'town' ? 'The villagers win' : 'The Mafia win'}</h1>${news}
-    ${circle()}
-    ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : ''}<button data-a="leave">Leave room</button>`;
-  const prompt = !night ? 'Talk it out, then vote' : { mafia: 'Choose who to kill', doctor: 'Choose who to save', detective: 'Choose who to investigate', villager: 'Who do you suspect?' }[me.role];
+  if (phase === 'over') {
+    const mafia = players.filter(p => p.role === 'mafia'), town = players.filter(p => p.role !== 'mafia');
+    const alive = players.filter(p => p.alive), dead = players.filter(p => !p.alive);
+    const winners = S.winner === 'town' ? town : mafia;
+    const roles = [...players].sort((a,b) => Number(b.alive)-Number(a.alive)).map(p => `<li class="${p.alive ? 'mp-leader' : ''}"><span class="name">${esc(p.name)} <small>${esc(p.role || 'player')}</small></span><b>${p.alive ? 'Survived' : 'Out'}</b></li>`).join('');
+    return `<section class="end-board"><p class="eyebrow">Mafia · ${S.round} rounds</p><h1>${S.winner === 'town' ? 'The villagers win' : 'The Mafia win'}</h1><div class="end-champion">${winners.length} winning ${S.winner === 'town' ? 'villagers' : 'Mafia'}<small>${alive.length} survived · ${dead.length} eliminated</small></div>
+      <div class="end-stats"><div class="end-stat"><b>${S.round}</b><span>Rounds played</span></div><div class="end-stat"><b>${mafia.length}</b><span>Mafia revealed</span></div><div class="end-stat"><b>${alive.length}</b><span>Survivors</span></div></div>
+      <h2>Final roles</h2><ul class="roster">${roles}</ul>${news}
+      ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button class="leave-link" data-a="leave">Leave game</button></section>`;
+  }
+  const prompt = !night ? 'Discuss, then vote to eliminate a player' : { mafia: 'Choose a player for the Mafia to target', doctor: 'Choose a player to protect tonight', detective: 'Choose a player to investigate', villager: 'Choose a player you suspect' }[me.role];
   const sel = me.pick || chosen;
-  return `<h1>${night ? 'Night' : 'Day'} ${S.round}</h1>${news}
+  const waitingCount = night ? Number(S.waiting) || 0 : S.waiting.length;
+  const submitted = players.filter(p => p.alive).length - waitingCount;
+  const waitingNames = night ? '' : S.waiting.map(esc).join(' · ');
+  const statusTitle = (S.advanceAt || S.paused) ? (S.paused ? 'Timer paused' : 'Next phase is starting') : !me.alive ? 'You are out — watch the round' : me.pick ? 'Your choice is locked' : 'Your move';
+  const statusDetail = (S.advanceAt || S.paused) ? (S.paused ? 'The host paused the transition. Take your time.' : 'The countdown will start the next phase automatically.') : !me.alive ? 'You no longer need to choose.' : me.pick ? 'Keep your choice private. The phase advances when everyone has locked in.' : prompt;
+  const progress = (S.advanceAt || S.paused)
+    ? `<b>${S.paused ? 'Round transition paused' : 'Round transition'}</b><span>${S.paused ? 'Waiting for the host to resume.' : 'Everyone gets a short breather before the next phase.'}</span>`
+    : waitingCount
+      ? `<b>Waiting for ${waitingCount} ${waitingCount === 1 ? 'player' : 'players'}</b>${waitingNames ? `<span>${waitingNames}</span>` : ''}`
+      : '<b>Everyone is ready</b><span>Moving to the next phase…</span>';
+  const intermission = S.paused ? Math.max(0, Math.ceil((S.advanceRemaining || 0) / 1000)) : S.advanceAt ? Math.max(0, Math.ceil((S.advanceAt - Date.now()) / 1000)) : 0;
+  return `<div class="mafia-phase"><span class="mafia-phase-kicker">${night ? 'NIGHT PHASE' : 'DAY PHASE'} · ROUND ${S.round}</span><h1>${night ? 'Night' : 'Day'} ${S.round}</h1></div>${news}
+  ${S.advanceAt || S.paused ? `<div class="mafia-intermission" id="intermission-clock" role="status"><b>${S.paused ? 'Paused' : (night ? 'Night begins' : 'Day begins') + ' in'} ${intermission}s</b><span>${S.paused ? 'The next phase is waiting for the host.' : 'Get ready for the next phase.'}</span>${me.host ? `<div class="intermission-actions"><button data-a="next">Start now</button><button class="timer-toggle" data-a="pause" aria-pressed="${!!S.paused}">${S.paused ? 'Resume timer' : 'Pause timer'}</button></div>` : ''}</div>` : ''}
   <button id="card">Hold to see your role</button>
-  <h2>${me.alive ? prompt : 'You are out. Watch quietly.'}</h2>
+  <div class="mafia-action" role="status"><b>${statusTitle}</b><span>${statusDetail}</span></div>
   ${circle(sel)}
-  ${me.alive ? `${night ? '' : `<button data-pick="skip" aria-pressed="${sel === 'skip'}" ${me.pick ? 'disabled' : ''}>Vote for nobody</button>`}
-    <button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Choice locked' : 'Lock in choice'}</button>` : ''}
-  ${night ? `<p>Waiting on ${S.waiting} player(s).</p>` : ''}
-  ${me.host ? '<button data-a="force">End this phase now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
+  ${!S.advanceAt && !S.paused ? (me.alive ? `${night ? '' : `<button data-pick="skip" aria-pressed="${sel === 'skip'}" ${me.pick ? 'disabled' : ''}>Vote for nobody</button>`}
+    <button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Choice locked' : 'Lock in choice'}</button>` : '') : ''}
+  <div class="mafia-progress" role="status">${progress}<small>${submitted} of ${players.filter(p => p.alive).length} players locked in</small></div>
+  ${me.host && !S.advanceAt && !S.paused ? '<button data-a="force">End this phase early</button>' : ''}<button class="leave-link" data-a="leave">Leave game</button>`;
 }
 function secret() {
   const { me, players } = S;
@@ -67,6 +86,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) relea
 document.addEventListener('contextmenu', e => { if (e.target.id === 'card') e.preventDefault(); });
 document.addEventListener('keydown', e => { if (e.target.id === 'card' && !e.repeat && (e.key === ' ' || e.key === 'Enter')) peek(e.target); });
 document.addEventListener('keyup', e => { if (e.target.id === 'card') release(); });
+
+setInterval(() => {
+  if (S?.game !== 'mafia' || (!S.advanceAt && !S.paused)) return;
+  const el = $('#intermission-clock');
+  if (el) { const left = S.paused ? Math.max(0, Math.ceil((S.advanceRemaining || 0) / 1000)) : Math.max(0, Math.ceil((S.advanceAt - Date.now()) / 1000)); const label = S.paused ? 'Paused' : (S.phase === 'night' ? 'Night begins' : 'Day begins') + ' in'; el.querySelector('b').textContent = `${label} ${left}s`; }
+}, 250);
 
 // Short how-to-play shown on every phone when a game starts.
 const roleBox = (a, b) => `<div class="tbox"><span>${a}</span><span style="color:var(--blood)">${b}</span></div>`;

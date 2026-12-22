@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 const PAIRS = 'Hot/Cold,Cheap/Expensive,Quiet/Loud,Boring/Exciting,Healthy/Unhealthy,Useless/Useful,Scary/Cute,Old/New,Soft/Hard,Underrated/Overrated,Casual/Fancy,Easy/Difficult,Common/Rare,Bad gift/Great gift,Slow/Fast,Smells bad/Smells great,Childish/Grown-up,Safe/Dangerous,Small talk/Deep talk,Snack/Meal,Weird/Normal,Forgettable/Memorable,Relaxing/Stressful,Villain/Hero'.split(',');
 const WRITE_MS = 5 * 60 * 1000;
+const INTERMISSION_MS = 10000;
 
 export const defaults = () => ({ solo: false, tutorial: true });
 export const clean = s => ({ solo: !!Number(s.solo), tutorial: !!s.tutorial });
@@ -25,16 +26,28 @@ export function start(g) {
     }
     p.score = 0; p.hintPts = 0; p.guessPts = 0;
   });
-  Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, submitted: {}, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
+  Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, submitted: {}, writeWarning: null, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
 }
 
+function middlePositions(g, index) {
+  const owner = g.queue[index]?.owner;
+  return Object.fromEntries(g.players.filter(p => p.id !== owner).map(p => [p.id, 50]));
+}
 function open(g) {
-  Object.assign(g, { phase: 'guess', index: 0, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1 });
+  Object.assign(g, { phase: 'guess', index: 0, dial: 50, guesses: {}, live: middlePositions(g, 0), result: null, round: g.round + 1 });
 }
 function finishWriting(g) {
   g.queue = shuffle(g.boards.filter(b => b.hint));
-  if (g.queue.length) open(g);
-  else Object.assign(g, { phase: 'over', round: g.round + 1 });
+  if (g.queue.length) {
+    g.writeWarning = null;
+    open(g);
+  } else {
+    // Do not turn a missed/late submission into an instant game over.
+    // Re-open writing so the group can add at least one hint.
+    g.submitted = {};
+    g.writeWarning = 'No hints came through. Add your hints and submit again.';
+    g.deadline = Date.now() + WRITE_MS;
+  }
 }
 function reveal(g) {
   if (g.phase !== 'guess' || g.result) return;
@@ -46,6 +59,7 @@ function reveal(g) {
     if (writer) writer.hintPts = (writer.hintPts || 0) + pts;
     g.players.forEach(p => { if (p.id !== b.owner) p.guessPts = (p.guessPts || 0) + pts; });
     g.result = { pts };
+    g.advanceAt = Date.now() + INTERMISSION_MS;
     return;
   }
   let bonus = 0;
@@ -57,6 +71,7 @@ function reveal(g) {
   });
   if (writer) { writer.score += bonus; writer.hintPts = (writer.hintPts || 0) + bonus; }
   g.result = { rows, bonus };
+  g.advanceAt = Date.now() + INTERMISSION_MS;
 }
 
 function guesser(g, me, n) {
@@ -64,6 +79,12 @@ function guesser(g, me, n) {
   if (g.queue[g.index].owner === me.id) fail('You wrote this hint, so the others guess.');
 }
 const clamp = v => Math.min(100, Math.max(0, Number(v) || 0));
+
+function advance(g) {
+  if (g.index + 1 >= g.queue.length) return Object.assign(g, { phase: 'over', round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
+  const index = g.index + 1;
+  Object.assign(g, { index, dial: 50, guesses: {}, live: middlePositions(g, index), result: null, round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
+}
 
 export const actions = {
   // Everyone hands in all of their hints at once. A few seconds of grace lets a last-second auto-submit through.
@@ -78,8 +99,15 @@ export const actions = {
     if (g.players.every(p => g.submitted[p.id])) finishWriting(g);
   },
   // A few seconds of grace after the timer lets everyone's automatic last-second submit arrive first.
-  tick(g) { if (g.phase === 'write' && Date.now() >= g.deadline + 3000) finishWriting(g); },
-  force(g) { if (g.phase === 'write') finishWriting(g); },
+  tick(g) {
+    if (g.phase === 'write' && Date.now() >= g.deadline + 8500) finishWriting(g);
+    if (g.phase === 'guess' && g.result && !g.paused && g.advanceAt && Date.now() >= g.advanceAt) advance(g);
+  },
+  force(g) {
+    if (g.phase !== 'write') return;
+    if (!g.boards.some(b => b.hint)) fail('No hints have been submitted yet. Submit your hints before ending the writing phase.');
+    finishWriting(g);
+  },
   move(g, me, { at, n }) {
     guesser(g, me, n);
     if (!g.settings.solo) g.dial = clamp(at);
@@ -88,16 +116,21 @@ export const actions = {
   lock(g, me, { at, n }) {
     guesser(g, me, n);
     if (!g.settings.solo) { g.dial = clamp(at); return reveal(g); }
+    if (me.id in g.guesses) return; // A locked solo guess cannot be changed by a repeat request.
     g.guesses[me.id] = clamp(at);
     const writer = g.queue[g.index].owner;
     if (g.players.every(p => p.id === writer || p.id in g.guesses)) reveal(g);
   },
   tally(g) { reveal(g); },
-  next(g, me) {
+  pause(g, me) {
     if (g.host !== me.id) fail('Only the host can do that.');
     if (g.phase !== 'guess' || !g.result) return;
-    if (g.index + 1 >= g.queue.length) return Object.assign(g, { phase: 'over', round: g.round + 1 });
-    Object.assign(g, { index: g.index + 1, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1 });
+    if (g.paused) { g.advanceAt = Date.now() + Math.max(0, g.advanceRemaining || 0); g.advanceRemaining = null; g.paused = false; }
+    else if (g.advanceAt) { g.advanceRemaining = Math.max(0, g.advanceAt - Date.now()); g.advanceAt = null; g.paused = true; }
+  },
+  next(g, me) {
+    if (g.host !== me.id) fail('Only the host can do that.');
+    if (g.phase === 'guess' && g.result) advance(g);
   }
 };
 
@@ -115,14 +148,14 @@ export function view(g, me) {
   if (g.phase === 'guess') {
     const b = g.queue[g.index];
     Object.assign(out, {
-      index: g.index, total: g.queue.length, team: g.team, dial: g.settings.solo ? null : g.dial,
+      advanceAt: g.advanceAt || null, advanceRemaining: g.advanceRemaining ?? null, paused: !!g.paused, index: g.index, total: g.queue.length, team: g.team, dial: g.settings.solo ? null : g.dial,
       board: { ...b, target: g.result || b.owner === me.id ? b.target : null },
       locked: g.guesses[me.id] ?? null, live: g.settings.solo && b.owner === me.id ? { ...g.live, ...g.guesses } : null, result: g.result
     });
   }
   if (g.phase === 'over') {
     out.team = g.team; out.max = g.queue.length * 4;
-    out.players.forEach(p => { p.max = g.queue.reduce((t, b) => t + (b.owner === p.id ? 2 * (g.players.length - 1) : 4), 0); });
+    out.players.forEach(p => { p.max = g.queue.reduce((t, b) => t + (b.owner === p.id && g.settings.solo ? 2 * (g.players.length - 1) : 4), 0); });
   }
   return out;
 }

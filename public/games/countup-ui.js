@@ -15,9 +15,15 @@ function play() {
   const { me, players, pile, phase, level, levels, lives, maxLives } = S;
   const name = id => esc(players.find(p => p.id === id)?.name || 'Someone');
   if (phase === 'over') {
+    const cleared = S.won ? level : Math.max(0, level - 1);
     const next = S.canMore && me.host ? `<button class="go" data-a="more">Keep going to level ${level + 1}</button>` : '';
-    return `<h1>${S.won ? 'You made it!' : 'Out of lives'}</h1><h2>${S.won ? level : level - 1} ${S.bonus ? 'levels cleared in total' : `of ${levels} levels cleared`}</h2>${hearts(lives, maxLives)}
-    ${next}${me.host ? `<button ${next ? '' : 'class="go" '}data-a="lobby">Play again</button>` : `<p class="wait">${S.canMore ? 'The host can keep going or start over.' : 'Waiting for the host.'}</p>`}<button data-a="leave">Leave game</button>`;
+    const stats = `<div class="end-stats">
+      <div class="end-stat"><b>${S.played || 0}</b><span>Cards played this level</span></div>
+      <div class="end-stat"><b>${cleared}</b><span>Levels cleared</span></div>
+      <div class="end-stat"><b>${lives}/${maxLives}</b><span>Lives left</span></div>
+    </div>`;
+    return `<section class="end-board cu-end"><p class="eyebrow">Count Em' Up · Game complete</p><h1>${S.won ? 'You made it!' : 'Out of lives'}</h1><h2>${S.won ? 'The whole stack is cleared.' : 'The team ran out of lives.'}</h2>${hearts(lives, maxLives)}${stats}
+    ${next}${me.host ? `<button ${next ? '' : 'class="go" '}data-a="lobby">Play again</button>` : `<p class="wait">${S.canMore ? 'The host can keep going or start over.' : 'Waiting for the host.'}</p>`}<button class="leave-link" data-a="leave">Leave game</button></section>`;
   }
   const others = players.filter(p => p.id !== me.id).map(p => `<div class="cu-player">${esc(p.name)}<br>${p.count ? '<i></i>'.repeat(p.count) : 'done'}</div>`).join('');
   const top = pile[pile.length - 1];
@@ -25,11 +31,18 @@ function play() {
   const n = me.hand.length, step = Math.min(3.8, (21 - 3.6) / Math.max(1, n - 1));
   const up = chosen && me.hand.includes(Number(chosen)) ? chosen : null;
   const hand = me.hand.map((c, i) => `<button class="cu-card ${String(c) === up ? 'up' : ''}" style="margin-left:${i ? step - 3.6 : 0}rem;z-index:${i}" data-card="${c}" aria-pressed="${String(c) === up}" ${i ? 'disabled' : ''}>${c}</button>`).join('');
-  return `<h1>Level ${level}${S.bonus ? ' · bonus' : ` of ${levels}`}</h1>${hearts(lives, maxLives)}<div class="cu-players">${others}</div>
+  const totalCards = players.length * level;
+  const remainingCards = n + players.filter(p => p.id !== me.id).reduce((sum, p) => sum + p.count, 0);
+  const clearedCards = Math.max(0, totalCards - remainingCards);
+  const progress = Math.min(100, Math.round(clearedCards / Math.max(1, totalCards) * 100));
+  const action = n ? (up ? 'Tap the raised card again to play it.' : 'Your lowest card is ready. Raise it, then tap again to play.') : 'Your hand is empty. Stay quiet and wait for the others.';
+  return `<div class="cu-heading"><h1>Level ${level}${S.bonus ? ' · bonus' : ` of ${levels}`}</h1><span>${clearedCards} / ${totalCards} cards cleared</span></div>
+  <div class="cu-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><i style="width:${progress}%"></i></div>
+  ${hearts(lives, maxLives)}<div class="cu-players">${others}</div>
   <div class="cu-pile">${top ? stack + card(top.card, 'top') : '<div class="cu-card top cu-empty">Play cards here</div>'}</div>
   <p style="text-align:center">${top ? `${name(top.by)} played ${top.card}` : 'Nobody has played yet'}</p>
-  ${n ? `<div class="cu-hand">${hand}</div><p style="text-align:center">${up ? 'Tap the raised card again to play it.' : 'Tap your lowest card to raise it, tap again to play. No talking.'}</p>` : '<p style="text-align:center"><b>Your cards are all played.</b> Wait for the others.</p>'}
-  <button data-a="leave">Leave game</button>`;
+  ${n ? `<div class="cu-hand">${hand}</div><p class="cu-action" role="status">${action}</p>` : '<p class="cu-action" role="status"><b>Your cards are all played.</b> Wait for the others.</p>'}
+  <button class="leave-link" data-a="leave">Leave game</button>`;
 }
 
 const lvl = n => `<div style="text-align:center;font-weight:700">Level ${n}<div class="cu-row small" style="margin-top:.3rem">${Array.from({ length: n }, () => card('', 'back')).join('')}</div></div>`;

@@ -21,3 +21,12 @@ button.cu-card.up{transform:translateY(-1.4rem)}button.cu-card:disabled{opacity:
 @keyframes shake{20%,60%{transform:translateX(-.3rem);border-color:var(--blood)}40%,80%{transform:translateX(.3rem)}to{opacity:.15;border-color:var(--blood)}}
 @media (prefers-reduced-motion:reduce){.cu-pop,.cu-deal,.cu-lift,.cu-fly,.cu-hold{animation-duration:.01s;animation-delay:0s}}
 .cu-pile .top.cu-empty{font:700 .95rem/1.2 "Atkinson Hyperlegible",system-ui,sans-serif;padding:.5rem;text-align:center}
+
+/* Compact progress and action cues on the live table. */
+.cu-heading{text-align:center;margin:.2rem 0 .35rem}
+.cu-heading h1{margin:0}
+.cu-heading>span{display:block;font-size:.76rem;font-weight:700;opacity:.72;margin-top:.1rem}
+.cu-progress{height:.48rem;overflow:hidden;border:1px solid var(--ink);border-radius:1rem;background:var(--panel);margin:.35rem 0 .55rem}
+.cu-progress i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .3s ease}
+.cu-action{max-width:24rem;margin:.5rem auto 1rem;padding:.65rem .8rem;border:var(--line);border-radius:.8rem;background:var(--panel);text-align:center;font-size:.9rem;line-height:1.35}
+@media (prefers-reduced-motion:reduce){.cu-progress i{transition:none}}

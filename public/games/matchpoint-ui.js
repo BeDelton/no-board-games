@@ -7,6 +7,7 @@ function rules(s, off) {
   <label>Show tutorial<input type="checkbox" data-s="tutorial" ${s.tutorial ? 'checked' : ''} ${off}></label>`;
 }
 const clock = () => { const s = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const intermissionClock = () => Math.max(0, Math.ceil((S.paused ? (S.advanceRemaining || 0) : (S.advanceAt || Date.now()) - Date.now()) / 1000));
 
 function play() {
   const { phase, me, players, n, total } = S;
@@ -23,13 +24,13 @@ function play() {
       <h2 style="text-align:center">Answer locked!</h2>
       <p style="text-align:center">${wait.length ? 'Waiting on' : 'Everyone is in. Revealing the answers.'}</p>
       ${wait.length ? `<div class="waiters">${wait.map(p => `<span>${esc(p.name)}</span>`).join('')}</div>` : ''}<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-      ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
+      ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button class="leave-link" data-a="leave">Leave game</button>`;
     }
     return `${head}<div class="mp-prompt">${esc(S.prompt)}</div><div class="mp-clock" id="clock">${clock()}</div>
     <input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Your answer" value="${esc(draft)}">
     <button class="go" data-d="answer">Lock in answer</button><p class="wait">Match exactly one other player, no more, no less.</p>
     <div class="mp-people">${players.map(p => `<span class="${p.locked ? 'done' : ''}">${p.locked ? '✓ ' : ''}${esc(p.name)}</span>`).join('')}</div>
-    ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
+    ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button class="leave-link" data-a="leave">Leave game</button>`;
   }
   if (phase === 'reveal') {
     const { groups, silent } = S.result;
@@ -39,13 +40,20 @@ function play() {
       return `<div class="mp-group ${kind}" style="animation-delay:${i * .7}s"><span class="mp-tag">${tag}</span><b>${esc(g.answer)}</b><small>${g.ids.map(name).join(', ')}</small></div>`;
     }).join('');
     const delay = groups.length * .7;
-    return `${head}<div class="mp-prompt" style="font-size:1.4rem">${esc(S.prompt)}</div>${cards}
+    return `${head}<div class="mp-prompt mp-round-intro" style="font-size:1.4rem">${esc(S.prompt)}</div>${cards}
     ${silent.length ? `<p>No answer: ${silent.map(name).join(', ')}</p>` : ''}
     <h2>Scores</h2><ul class="roster">${[...players].sort((a, b) => b.score - a.score).map(p => `<li><span class="name">${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ul>
-    ${me.host ? `<button class="go" data-d="next" style="animation:mpin .5s ${delay}s both">${n + 1 < total ? 'Next round' : 'See final scores'}</button>` : '<p class="wait">Waiting for the host.</p>'}<button data-a="leave">Leave game</button>`;
+    <p class="mp-intermission" id="intermission-clock" role="status">${S.paused ? 'Paused' : (n + 1 < total ? 'Next round' : 'Final scores') + ' in'} ${intermissionClock()}s</p>
+    ${me.host ? `<div class="intermission-actions"><button class="go" data-d="next" style="animation:mpin .5s ${delay}s both">${n + 1 < total ? 'Next round now' : 'See final scores now'}</button><button class="timer-toggle" data-d="pause" aria-pressed="${!!S.paused}">${S.paused ? 'Resume timer' : 'Pause timer'}</button></div>` : '<p class="wait">Moving on automatically…</p>'}<button class="leave-link" data-a="leave">Leave game</button>`;
   }
-  return `<h1>Final scores</h1><ul class="roster">${[...players].sort((a, b) => b.score - a.score).map(p => `<li><span class="name">${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ul>
-  ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button data-a="leave">Leave game</button>`;
+  const ranked = [...players].sort((a, b) => b.score - a.score);
+  const high = ranked[0]?.score ?? 0;
+  const winners = ranked.filter(p => p.score === high);
+  const headline = winners.length === 1 ? `${esc(winners[0].name)} wins!` : winners.length > 1 ? "It's a tie!" : 'Game complete';
+  const pairsFound = Math.round(ranked.reduce((sum, player) => sum + player.score, 0) / 2);
+  const rows = ranked.map((p, i) => `<li class="${p.score === high ? 'mp-leader' : ''}"><span class="name"><small class="mp-rank">${i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? '3rd' : `${i + 1}th`}</small>${esc(p.name)}${p.score === high ? '<small class="mp-winner-tag">WINNER</small>' : ''}</span><b>${p.score}</b></li>`).join('');
+  return `<div class="mp-final"><p class="eyebrow">Match Point · ${total} rounds</p><h1>Final scores</h1><div class="mp-champion">${headline}<small>${high} ${high === 1 ? 'point' : 'points'}</small></div><div class="end-stats"><div class="end-stat"><b>${pairsFound}</b><span>Exact pairs found</span></div><div class="end-stat"><b>${total}</b><span>Prompts played</span></div><div class="end-stat"><b>${players.length}</b><span>Players</span></div></div><ul class="roster">${rows}</ul>
+  ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button class="leave-link" data-a="leave">Leave game</button></div>`;
 }
 
 const chip = (t, c = '', d = 0) => `<span class="mp-chip ${c}" style="animation-delay:${d}s">${t}</span>`;
@@ -92,9 +100,15 @@ document.addEventListener('click', e => {
   if (b.dataset.d === 'answer') submit(); else api(b.dataset.d);
 });
 setInterval(() => {
-  if (S?.game !== 'matchpoint' || S.phase !== 'answer') return;
+  if (S?.game !== 'matchpoint') return;
+  if (S.phase === 'reveal') {
+    const el = $('#intermission-clock');
+    if (el) el.textContent = `${S.paused ? 'Paused' : (S.n + 1 < S.total ? 'Next round' : 'Final scores') + ' in'} ${intermissionClock()}s`;
+    return;
+  }
+  if (S.phase !== 'answer') return;
   const el = $('#clock');
-  if (el) el.textContent = clock();
+  if (el) { const left = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); el.textContent = clock(); el.classList.toggle('urgent', left <= 3); el.classList.toggle('warning', left > 3 && left <= 10); }
   if (Date.now() >= S.deadline) {
     // Time is up: lock in whatever has been typed, as Dead Center does, then let the server move on.
     if (!S.me.answer && !sending && !autoSent && (draft || $('#ans')?.value || '').trim()) { autoSent = true; submit(); }

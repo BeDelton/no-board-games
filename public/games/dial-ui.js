@@ -1,5 +1,5 @@
 (window.Games ||= {}).dial = (() => {
-let local = null, dragging = false, ticked = 0, sentAt = 0, polled = 0, autoSent = false, sending = false;
+let local = null, dragging = false, ticked = 0, sentAt = 0, polled = 0, autoSent = false, sending = false, lastDialIndex = null;
 const cur = {};
 const drafts = {};
 
@@ -15,7 +15,7 @@ function bandsAt(target) {
     return wedge(target + a, target + b, c) + (mid >= 0 && mid <= 100 ? `<circle cx="${x}" cy="${y}" r="4.4" fill="#1d2540"/><text x="${x}" y="${y + 2.2}" font-size="6.2" font-weight="700" text-anchor="middle" fill="#fff">${n}</text>` : '');
   }).join('');
 }
-function dial(target, needles = [], live = false) {
+function dial(target, needles = [], animated = false, interactive = false) {
   const bands = target != null ? bandsAt(target) : '';
   const bars = needles.map(([k, v, label], i) => {
     if (cur[k] === undefined) cur[k] = v;
@@ -24,21 +24,41 @@ function dial(target, needles = [], live = false) {
     return `<g class="needle" data-k="${k}" data-v="${v}" transform="rotate(${cur[k] * 1.8} 100 100)"><line x1="100" y1="100" x2="34" y2="100" stroke="#14213d" stroke-width="5.5" stroke-linecap="round"/><line x1="100" y1="100" x2="34" y2="100" stroke="#ff3b4e" stroke-width="3.2" stroke-linecap="round"/></g>`
       + (label ? `<g class="tag" data-k="${k}" data-r="${r}" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-6" width="${w}" height="12" rx="6" fill="#1d2540" stroke="#ffb74d"/><text y="2.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff">${esc(label)}</text></g>` : '');
   }).join('');
-  return `<svg ${live ? 'id="dial"' : ''} viewBox="0 0 200 110" style="width:100%;touch-action:none;overflow:visible" role="img" aria-label="Dial">
+  return `<svg ${animated ? 'id="dial"' : ''} ${interactive ? 'data-interactive="true"' : ''} viewBox="0 0 200 110" style="width:100%;touch-action:none;overflow:visible" role="img" aria-label="Dial">
   <path d="M6 100A94 94 0 0 1 194 100Z" fill="var(--ink)"/><path d="M14 100A86 86 0 0 1 186 100Z" fill="#2f4f86"/>${bands}${bars}
   <circle cx="100" cy="100" r="10" fill="#ff3b4e" stroke="#14213d" stroke-width="2"/></svg>`;
 }
-// Glide every needle and its name toward the latest position.
+// Animate only the live, draggable game dial. Tutorial artwork and the lobby
+// game-card illustration use separate CSS animations and are never touched here.
+let glideFrame = 0;
 function glide() {
-  document.querySelectorAll('.needle').forEach(n => {
+  glideFrame = 0;
+  const svg = document.querySelector('#dial');
+  if (document.hidden || S?.game !== 'dial' || !svg) return;
+
+  svg.querySelectorAll('.needle').forEach(n => {
     const k = n.dataset.k, v = Number(n.dataset.v);
     cur[k] += (v - cur[k]) * (k.startsWith('end') ? 0.03 : 0.1);
     n.setAttribute('transform', `rotate(${cur[k] * 1.8} 100 100)`);
-    const tag = n.parentNode.querySelector(`.tag[data-k="${k}"]`);
+    const tag = svg.parentNode.querySelector(`.tag[data-k="${k}"]`);
     if (tag) tag.setAttribute('transform', `translate(${xy(cur[k], Number(tag.dataset.r))})`);
   });
-  requestAnimationFrame(glide);
+
+  // No needles means there is nothing to animate; the DOM observer will
+  // restart this loop if a live dial is added later.
+  if (svg.querySelector('.needle')) glideFrame = requestAnimationFrame(glide);
 }
+function syncGlide() {
+  const shouldRun = !document.hidden && S?.game === 'dial' && document.querySelector('#dial .needle');
+  if (shouldRun && !glideFrame) glideFrame = requestAnimationFrame(glide);
+  if (!shouldRun && glideFrame) {
+    cancelAnimationFrame(glideFrame);
+    glideFrame = 0;
+  }
+}
+const glideObserver = new MutationObserver(syncGlide);
+glideObserver.observe(document.body, { childList: true, subtree: true });
+document.addEventListener('visibilitychange', syncGlide);
 const zones = () => {
   const names = ['Poor', 'Okay', 'Good', 'Amazing'];
   const arcs = names.map((t, i) => wedge(i * 25, i * 25 + 25, ['#e57373', '#ffb74d', '#4db6ac', '#b39ddb'][i])).join('');
@@ -53,22 +73,31 @@ function gauge() {
   const { players, me, settings } = S, solo = settings.solo;
   const who = solo ? players.map(p => ['end' + p.id, p.max ? p.score / p.max * 100 : 0, p.name]) : [['endteam', S.max ? S.team / S.max * 100 : 0, '']];
   who.forEach(([k]) => { cur[k] = 0; });
-  const svg = dial(null, who).replace(/<path d="M14 100[^>]*>/, m => m + zones());
+  const svg = dial(null, who, true, false).replace(/<path d="M14 100[^>]*>/, m => m + zones());
   const top = Math.max(1, ...players.map(p => Math.max(p.hintPts, p.guessPts)));
   const rows = [...players].sort((a, b) => b.hintPts + b.guessPts - (a.hintPts + a.guessPts)).map((p, i) => `<div class="dc-row" style="--d:${3.4 + i * .3}s">
       <b class="dc-name">${esc(p.name)}<small>${p.hintPts + p.guessPts} total</small></b>
       <span class="dc-bar hint" style="--w:${p.hintPts / top * 100}%"><i>${p.hintPts}</i></span>
       <span class="dc-bar guess" style="--w:${p.guessPts / top * 100}%"><i>${p.guessPts}</i></span></div>`).join('');
+  const bestHint = Math.max(0, ...players.map(p => p.hintPts));
+  const bestGuess = Math.max(0, ...players.map(p => p.guessPts));
+  const hintLeaders = players.filter(p => p.hintPts === bestHint && bestHint > 0).map(p => esc(p.name)).join(', ');
+  const guessLeaders = players.filter(p => p.guessPts === bestGuess && bestGuess > 0).map(p => esc(p.name)).join(', ');
+  const awards = `<div class="end-awards">
+    <div><small>Best hint writer</small><b>${hintLeaders || 'Everyone'}</b><span>${bestHint} hint points</span></div>
+    <div><small>Sharpest guesser</small><b>${guessLeaders || 'Everyone'}</b><span>${bestGuess} guess points</span></div>
+  </div>`;
   const note = solo ? 'Hint points are what you earned as the writer. Guess points are what you earned guessing.'
     : "Hint points are the team points scored on your hints. Guess points are the team points scored on everyone else's hints.";
   overlay('gaugeover', `<div class="cutin"><h1>How did you do?</h1><div style="width:min(22rem,90vw);margin:0 auto">${svg}</div>
     ${solo ? '' : `<h2 class="dc-fade" style="--d:2.6s">${S.team} of ${S.max} points</h2>`}
-    <div class="dc-fade" style="--d:3.2s"><div class="dc-legend"><span class="hint">Hint points</span><span class="guess">Guess points</span></div>${rows}<p class="dc-note">${note}</p></div>
-    <div class="dc-fade dc-end" style="--d:${3.6 + players.length * .3}s">${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host to play again.</p>'}<button data-a="leave">Leave game</button></div></div>`);
+    <div class="dc-fade" style="--d:3.2s">${awards}<div class="dc-legend"><span class="hint">Hint points</span><span class="guess">Guess points</span></div>${rows}<p class="dc-note">${note}</p></div>
+    <div class="dc-fade dc-end" style="--d:${3.6 + players.length * .3}s">${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host to play again.</p>'}<button class="leave-link" data-a="leave">Leave game</button></div></div>`);
   window.markHost?.();
 }
 const ends = b => `<div style="display:flex;justify-content:space-between;gap:1rem;font-weight:700"><span>← ${esc(b.left)}</span><span>${esc(b.right)} →</span></div>`;
 const clock = () => { const s = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const intermissionClock = () => Math.max(0, Math.ceil((S.paused ? (S.advanceRemaining || 0) : (S.advanceAt || Date.now()) - Date.now()) / 1000));
 
 function rules(s, off) {
   return `<label>Show tutorial<input type="checkbox" data-s="tutorial" ${s.tutorial ? 'checked' : ''} ${off}></label><label>Dial<select data-s="solo" ${off}><option value="0">Shared dial</option><option value="1" ${s.solo ? 'selected' : ''}>Solo dials</option></select></label>`;
@@ -76,6 +105,10 @@ function rules(s, off) {
 
 function play() {
   const { phase, me, players, settings } = S;
+  if (phase === 'guess' && settings.solo && lastDialIndex !== S.index) {
+    players.forEach(p => { delete cur[p.id]; });
+    lastDialIndex = S.index;
+  }
   const name = id => esc(players.find(p => p.id === id)?.name || 'Someone');
   let body = '';
   if (phase === 'write' && (S.submitted || sending)) {
@@ -90,13 +123,13 @@ function play() {
   } else if (phase === 'write') {
     const i = Number(chosen) || 0, b = S.boards[i];
     const filled = S.boards.filter(x => (drafts[x.id] ?? x.hint ?? '').trim()).length;
-    body = `<h2 id="clock">${clock()}</h2><p>Prompt ${i + 1} of ${S.boards.length}. Hint at the middle of the colors.</p>
+    body = `<h2 id="clock">${clock()}</h2>${S.writeWarning ? `<p class="lobby-alert" role="status">${esc(S.writeWarning)}</p>` : ''}<p>Prompt ${i + 1} of ${S.boards.length}. Hint at the middle of the colors.</p>
       ${dial(b.target)}${ends(b)}
       <input data-draft="${b.id}" maxlength="60" placeholder="Your hint" value="${esc(drafts[b.id] ?? b.hint)}">
       <div style="display:flex;gap:.5rem"><button data-page="${i - 1}" ${i ? '' : 'disabled'}>Back</button><button data-page="${i + 1}" ${i + 1 < S.boards.length ? '' : 'disabled'}>Next prompt</button></div>
       <p id="filled">${filled} of ${S.boards.length} boxes filled</p>
       <button id="submit" class="go sub ${filled === S.boards.length ? 'ready' : ''}" data-d="submit" ${filled === S.boards.length ? '' : 'disabled'}>Submit all answers</button>
-      ${me.host ? '<button data-a="force">End writing now</button>' : ''}`;
+      ${me.host ? (S.submitted ? '<button data-a="force">End writing now</button>' : '<p class="wait">Submit all your hints before ending the writing phase early.</p>') : ''}`;
   } else if (phase === 'guess') {
     const { board, result, locked } = S, writer = board.owner === me.id;
     const canMove = !writer && !result && locked == null;
@@ -106,13 +139,15 @@ function play() {
       : writer && settings.solo ? Object.entries(S.live || {}).map(([id, v]) => [id, v, who(id)])
       : [[settings.solo ? me.id : 'dial', at, '']];
     if (canMove) cur[needles[0][0]] = at;
-    body = `<p>Hint ${S.index + 1} of ${S.total}, by ${name(board.owner)}${settings.solo ? '' : ` · Team score ${S.team}`}</p>
-      <h2 style="text-align:center">“${esc(board.hint)}”</h2>${dial(board.target, needles, canMove)}${ends(board)}`;
+    const animateNeedles = canMove || (writer && settings.solo) || !!result?.rows;
+    body = `<p class="dc-round-intro">Hint ${S.index + 1} of ${S.total}, by ${name(board.owner)}${settings.solo ? '' : ` · Team score ${S.team}`}</p>
+      <h2 style="text-align:center">“${esc(board.hint)}”</h2>${dial(board.target, needles, animateNeedles, canMove)}${ends(board)}`;
     if (result) {
       body += result.rows
-        ? result.rows.map(r => `<div>${name(r.id)}: +${r.pts}</div>`).join('') + `<div>${name(board.owner)} (hint): +${result.bonus}</div>`
-        : `<h2>+${result.pts} points</h2>`;
-      body += me.host ? `<button class="go" data-d="next">${S.index + 1 < S.total ? 'Next hint' : 'See final score'}</button>` : '<p>Waiting for the host.</p>';
+        ? result.rows.map(r => `<div class="dc-result">${name(r.id)}: +${r.pts}</div>`).join('') + `<div class="dc-result">${name(board.owner)} (hint): +${result.bonus}</div>`
+        : `<h2 class="dc-result">+${result.pts} points</h2>`;
+      body += `<p class="dc-intermission" id="intermission-clock" role="status">${S.paused ? 'Paused' : (S.index + 1 < S.total ? 'Next hint' : 'Final score') + ' in'} ${intermissionClock()}s</p>`;
+      body += me.host ? `<div class="intermission-actions"><button class="go" data-d="next">${S.index + 1 < S.total ? 'Next hint now' : 'See final score now'}</button><button class="timer-toggle" data-d="pause" aria-pressed="${!!S.paused}">${S.paused ? 'Resume timer' : 'Pause timer'}</button></div>` : '<p>Moving on automatically…</p>'; 
     } else {
       body += writer ? '<p>Your hint. Stay quiet while the others guess.</p>'
         : canMove ? '<p>Drag the red dial.</p><button class="go" data-d="lock">Lock in guess</button>' : '<p>Locked. Waiting for the others.</p>';
@@ -122,7 +157,7 @@ function play() {
     body = '<h2>Game over</h2>';
     if (me.host) body += '<button class="go" data-a="lobby">Play again</button>';
   }
-  return `<h1>Dead Center</h1>${body}<button data-a="leave">Leave game</button>`;
+  return `<h1>Dead Center</h1>${body}<button class="leave-link" data-a="leave">Leave game</button>`;
 }
 
 // Tutorial art: a small animated dial.
@@ -157,6 +192,7 @@ function onTurn(phase) {
   local = null; dragging = false;
   if (phase === 'write') Object.keys(drafts).forEach(k => delete drafts[k]);
   Object.keys(cur).forEach(k => delete cur[k]);
+  lastDialIndex = null;
   autoSent = false;
   if (phase === 'write' && S.settings.tutorial) tutorial(S.settings.solo ? SOLO : SHARED, () => {});
   if (phase === 'over') gauge();
@@ -175,7 +211,7 @@ function turn(e) {
   // Share the position while dragging so others can watch it move.
   if (Date.now() - sentAt > 500) { sentAt = Date.now(); api('move', { at: local, n: S.index }); }
 }
-document.addEventListener('pointerdown', e => { if (e.target.closest?.('#dial')) { dragging = true; turn(e); } });
+document.addEventListener('pointerdown', e => { if (e.target.closest?.('#dial[data-interactive="true"]')) { dragging = true; turn(e); } });
 document.addEventListener('pointermove', e => { if (dragging) turn(e); });
 document.addEventListener('pointerup', async () => {
   if (!dragging) return;
@@ -216,18 +252,24 @@ document.addEventListener('click', e => {
   }
   else api(d, { n: S.index, at: local ?? S.dial ?? 50 });
 });
-requestAnimationFrame(glide);
+// The app's shared state is declared after game modules load. The observer
+// starts the loop after the first render, when that state is initialized.
 setInterval(() => {
   if (S?.game !== 'dial') return;
   // Refresh faster while a dial is moving.
   if (S.phase === 'guess' && !S.result && !dragging && !document.hidden && Date.now() - polled > 900) { polled = Date.now(); api('state'); }
+  if (S.phase === 'guess' && S.result) {
+    const el = $('#intermission-clock');
+    if (el) el.textContent = `${S.paused ? 'Paused' : (S.index + 1 < S.total ? 'Next hint' : 'Final score') + ' in'} ${intermissionClock()}s`;
+    return;
+  }
   if (S.phase !== 'write') return;
   const el = $('#clock');
-  if (el) el.textContent = clock();
+  if (el) { const left = Math.max(0, Math.ceil((S.deadline - Date.now()) / 1000)); el.textContent = clock(); el.classList.toggle('urgent', left <= 3); el.classList.toggle('warning', left > 3 && left <= 10); }
   if (Date.now() >= S.deadline) {
     // Time is up: hand in whatever has been typed, then let the server move on.
     if (!S.submitted && !sending && !autoSent) { autoSent = true; api('submit', { hints: S.boards.map(x => ({ id: x.id, text: (drafts[x.id] ?? x.hint ?? '').trim() })) }); }
-    if (Date.now() >= S.deadline + 3500 && Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
+    if (Date.now() >= S.deadline + 8500 && Date.now() - ticked > 3000) { ticked = Date.now(); api('tick'); }
   }
 }, 500);
 

@@ -22,3 +22,34 @@
 .mp-b.a{background:var(--sun);animation:mpmeet 1.4s ease-in-out infinite alternate}.mp-b.b{animation:mpmeet2 1.4s ease-in-out infinite alternate}
 @keyframes mpmeet{to{transform:translateX(.9rem) rotate(-3deg)}}@keyframes mpmeet2{to{transform:translateX(-.9rem) rotate(3deg)}}
 @media (prefers-reduced-motion:reduce){.mp-b.a,.mp-b.b{animation-duration:6s}}
+
+
+/* A clearer finish: make the winner obvious without hiding the full leaderboard. */
+.mp-final{text-align:center}
+.mp-champion{display:flex;flex-direction:column;align-items:center;gap:.15rem;margin:.8rem 0 1rem;padding:.9rem;border:var(--line);border-radius:1rem;background:var(--sun);font:1.35rem var(--slab);box-shadow:0 3px 0 var(--ink)}
+.mp-champion small{font:700 .85rem var(--sans,inherit);opacity:.8}
+.mp-final .roster{text-align:left}
+.mp-final .roster li.mp-leader{background:#bfe3c9;border-radius:.7rem;padding:.45rem .65rem}
+.mp-rank{display:inline-block;min-width:2rem;margin-right:.4rem;opacity:.65;font-size:.72rem}
+.mp-winner-tag{display:inline-block;margin-left:.5rem;padding:.1rem .4rem;border-radius:.5rem;background:var(--ink);color:var(--panel);font-size:.62rem;letter-spacing:.04em;vertical-align:middle}
+@media (prefers-reduced-motion:reduce){.mp-final *{scroll-behavior:auto}}
+
+/* Round pacing and finish-line motion. */
+.mp-prompt.mp-round-intro{animation:mp-round-in .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes mp-round-in{from{opacity:0;transform:translateY(-.65rem) scale(.96)}to{opacity:1;transform:none}}
+.mp-clock{display:inline-block;min-width:4.2rem;padding:.18rem .8rem;border:var(--line);border-radius:1rem;background:var(--panel);transition:background .2s,transform .2s}
+.mp-clock.warning{background:#ffdda0}
+.mp-clock.urgent{background:#f3b3a6;animation:mp-clock-pulse .55s ease-in-out infinite alternate}
+@keyframes mp-clock-pulse{to{transform:scale(1.1);box-shadow:0 0 0 .22rem #f3b3a688}}
+.mp-final{position:relative;isolation:isolate;animation:mp-final-in .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes mp-final-in{from{opacity:0;transform:translateY(1rem) scale(.97)}to{opacity:1;transform:none}}
+.mp-final:before{content:"";position:fixed;z-index:-1;pointer-events:none;inset:-35vh -10vw;opacity:0;background-image:radial-gradient(ellipse,#ffb74d 0 2px,transparent 3px),radial-gradient(ellipse,#7fa8e8 0 2px,transparent 3px),radial-gradient(ellipse,#bfe3c9 0 2px,transparent 3px),radial-gradient(ellipse,#f3b3a6 0 2px,transparent 3px);background-size:73px 91px,97px 83px,61px 107px,113px 79px;animation:mp-confetti 2.8s ease-out both}
+@keyframes mp-confetti{0%{opacity:0;transform:translateY(-1rem)}15%{opacity:.9}100%{opacity:0;transform:translateY(5rem)}}
+.mp-champion{animation:mp-champion-pop .65s .2s cubic-bezier(.2,1.5,.5,1) both}
+@keyframes mp-champion-pop{from{opacity:0;transform:scale(.7) rotate(-2deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.mp-prompt.mp-round-intro,.mp-clock.urgent,.mp-final,.mp-final:before,.mp-champion{animation:none!important;transition:none!important}}
+
+.mp-intermission{margin:.75rem 0;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.intermission-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin:.35rem 0 0}
+.intermission-actions button{margin:0!important;min-width:0}
+.timer-toggle{background:var(--panel);color:var(--ink);border:var(--line);box-shadow:0 2px 0 var(--ink)}
