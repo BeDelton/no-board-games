@@ -15,19 +15,14 @@ Party games that run on everyone's phone. One person creates a room, the others 
 ## How to play
 
 1. Open the site, enter your name and tap **Create a new room**.
-2. Share the code, tap **Copy link**, or let people scan **Show QR**.
+2. Share the code, or tap **Copy invite link**.
 3. The host picks a game, adjusts the rules and taps **Start game**.
 
-Each tutorial plays once per phone, and **How to play** in the lobby replays it. The host can return everyone to the lobby mid-game. Leaving takes two taps.
-
-Screens stay on during a game where the browser allows it. Words, prompts and dial pairs do not repeat within a room until the list runs out.
-
-Players can only join while the room is in the lobby. A host who leaves, or is disconnected for three minutes, is replaced by another player. Rooms expire 6 hours after the last change.
+Players can only join while the room is in the lobby. Rooms expire 6 hours after the last change.
 
 ## Rules as built
 
 **Mafia**
-- Eliminated players spectate: they see every role and choice.
 - Roles are Mafia (1–5, fewer than half the players), optional Detective and Doctor, and villagers.
 - Every living player picks someone at night, so tapping gives nobody away. Villagers' picks do nothing.
 - Split Mafia picks are broken at random. A tied day vote removes nobody.
@@ -72,12 +67,6 @@ npx vercel dev
 
 `vercel env pull` writes secrets to a local env file. Do not commit it.
 
-## Test
-
-```sh
-npm test
-```
-
 ## Configuration
 
 | Setting | Where | Default | Effect |
@@ -89,7 +78,6 @@ npm test
 
 - `public/index.html` holds the home screen, lobby and shared client code.
 - `public/games/*-ui.js` draws each game.
-- `public/vendor/qrcode.js` is [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.5.2 (MIT).
 - `api/game.js` is the single serverless endpoint.
 - `games/*.js` holds each game's rules. The server decides what each player is allowed to see.
 
@@ -99,13 +87,13 @@ Each room is one JSON value in Redis. Writes use compare-and-set, so simultaneou
 
 1. Create `games/<id>.js` exporting `defaults`, `clean`, `start`, `actions` and `view`.
 2. Add it to `GAMES` in `api/game.js`, and add any new host-only action names to `hostOnly`.
-3. Create `public/games/<id>-ui.js` that registers `window.Games.<id>` with `name`, `min`, `blurb`, `art`, `rules`, `howto` (the tutorial scenes), `play` and `onTurn` (plus `busy` if redraws must pause).
+3. Create `public/games/<id>-ui.js` that registers `window.Games.<id>` with `name`, `min`, `blurb`, `art`, `rules`, `play` and `onTurn` (plus `busy` if redraws must pause).
 4. Add its script tag (and stylesheet, if any) to `public/index.html`.
 
-Each game also exports `depart(g, player)`, so a round never waits on someone who left. Use `over` for the finished phase.
+Use `over` for the finished phase: leaving a room only frees your seat in `lobby` or `over`.
 
 ## Known limitations
 
-- A player who disconnects without leaving may still be waited on; the host can force the round forward.
-- Phones stop checking in while the screen is locked or the tab is hidden, so a host away for over three minutes loses the host role.
-- Rate limits are basic and per network address: 20 new rooms and 30 wrong codes per 10 minutes.
+- A player who disconnects mid-game keeps their seat, and the host may need to force the round forward. Count Em' Up has no such control.
+- If the host disconnects without tapping **Leave game**, nobody else becomes host.
+- There is no rate limiting.
