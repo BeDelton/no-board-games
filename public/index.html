@@ -174,7 +174,7 @@ function lobby() {
     : `<p class="wait">${S.players.length} players in the room. You're ready to start!</p>`}
   ${S.me.host
     ? `<button class="go" data-a="start" ${S.players.length < Games[S.game].min ? 'disabled' : ''}>${S.players.length < Games[S.game].min ? `Waiting for ${Games[S.game].min - S.players.length} more players` : 'Start game'}</button>`
-    : '<p class="wait">Waiting for the host to start…</p>'}<button class="leave-link" data-a="leave">Leave room</button>`;
+    : '<p class="wait">Waiting for the host to start…</p>'}<button class="leave-link" data-a="leave">Leave game</button>`;
 }
 // ---- Host-only tools are labelled "(Host only)" and need a second tap to confirm.
 const HOST_ACTIONS = new Set(['start', 'kick', 'force', 'tally', 'lobby', 'more', 'next']);
