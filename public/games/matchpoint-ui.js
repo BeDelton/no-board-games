@@ -50,7 +50,7 @@ function play() {
   const headline = winners.length === 1 ? `${esc(winners[0].name)} wins!` : winners.length > 1 ? "It's a tie!" : 'Game complete';
   const pairsFound = Math.round(ranked.reduce((sum, player) => sum + player.score, 0) / 2);
   const rows = ranked.map((p, i) => `<li class="${p.score === high ? 'mp-leader' : ''}"><span class="name"><small class="mp-rank">${i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? '3rd' : `${i + 1}th`}</small>${esc(p.name)}${p.score === high ? '<small class="mp-winner-tag">WINNER</small>' : ''}</span><b>${p.score}</b></li>`).join('');
-  return `<div class="mp-final"><p class="eyebrow">Match Point · ${total} rounds</p><h1>Final scores</h1><div class="mp-champion">${headline}<small>${high} ${high === 1 ? 'point' : 'points'}</small></div><ul class="roster">${rows}</ul>
+  return `<div class="mp-final"><p class="eyebrow">Match Point · ${total} rounds</p><h1>Final scores</h1><div class="mp-champion">${headline}<small>${high} ${high === 1 ? 'point' : 'points'}</small></div><div class="end-stats"><div class="end-stat"><b>${pairsFound}</b><span>Exact pairs found</span></div><div class="end-stat"><b>${total}</b><span>Prompts played</span></div><div class="end-stat"><b>${players.length}</b><span>Players</span></div></div><ul class="roster">${rows}</ul>
   ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button data-a="leave">Leave game</button></div>`;
 }
 
