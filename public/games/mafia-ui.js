@@ -43,7 +43,7 @@ function game() {
       : '<b>Everyone is ready</b><span>Moving to the next phase…</span>';
   const intermission = S.paused ? Math.max(0, Math.ceil((S.advanceRemaining || 0) / 1000)) : S.advanceAt ? Math.max(0, Math.ceil((S.advanceAt - Date.now()) / 1000)) : 0;
   return `<div class="mafia-phase"><span class="mafia-phase-kicker">${night ? 'NIGHT PHASE' : 'DAY PHASE'} · ROUND ${S.round}</span><h1>${night ? 'Night' : 'Day'} ${S.round}</h1></div>${news}
-  ${S.advanceAt || S.paused ? `<div class="mafia-intermission" id="intermission-clock" role="status"><b>${S.paused ? 'Paused' : (night ? 'Night begins' : 'Day begins') + ' in'} ${intermission}s</b><span>${S.paused ? 'The next phase is waiting for the host.' : 'Get ready for the next phase.'}</span>${me.host ? `<div class="intermission-actions"><button data-a="next">Start now</button><button class="timer-toggle" data-a="pause" aria-pressed="${!!S.paused}">${S.paused ? '▶ Resume timer' : 'Ⅱ Pause timer'}</button></div>` : ''}</div>` : ''}
+  ${S.advanceAt || S.paused ? `<div class="mafia-intermission" id="intermission-clock" role="status"><b>${S.paused ? 'Paused' : (night ? 'Night begins' : 'Day begins') + ' in'} ${intermission}s</b><span>${S.paused ? 'The next phase is waiting for the host.' : 'Get ready for the next phase.'}</span>${me.host ? `<div class="intermission-actions"><button data-a="next">Start now</button><button class="timer-toggle" data-a="pause" aria-pressed="${!!S.paused}">${S.paused ? 'Resume timer' : 'Pause timer'}</button></div>` : ''}</div>` : ''}
   <button id="card">Hold to see your role</button>
   <div class="mafia-action" role="status"><b>${statusTitle}</b><span>${statusDetail}</span></div>
   ${circle(sel)}
