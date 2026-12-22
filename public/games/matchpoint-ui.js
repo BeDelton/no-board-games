@@ -24,13 +24,13 @@ function play() {
       <h2 style="text-align:center">Answer locked!</h2>
       <p style="text-align:center">${wait.length ? 'Waiting on' : 'Everyone is in. Revealing the answers.'}</p>
       ${wait.length ? `<div class="waiters">${wait.map(p => `<span>${esc(p.name)}</span>`).join('')}</div>` : ''}<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-      ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
+      ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button class="leave-link" data-a="leave">Leave game</button>`;
     }
     return `${head}<div class="mp-prompt">${esc(S.prompt)}</div><div class="mp-clock" id="clock">${clock()}</div>
     <input id="ans" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Your answer" value="${esc(draft)}">
     <button class="go" data-d="answer">Lock in answer</button><p class="wait">Match exactly one other player, no more, no less.</p>
     <div class="mp-people">${players.map(p => `<span class="${p.locked ? 'done' : ''}">${p.locked ? '✓ ' : ''}${esc(p.name)}</span>`).join('')}</div>
-    ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
+    ${me.host ? '<button data-a="force">Reveal now (if someone is away)</button>' : ''}<button class="leave-link" data-a="leave">Leave game</button>`;
   }
   if (phase === 'reveal') {
     const { groups, silent } = S.result;
@@ -44,7 +44,7 @@ function play() {
     ${silent.length ? `<p>No answer: ${silent.map(name).join(', ')}</p>` : ''}
     <h2>Scores</h2><ul class="roster">${[...players].sort((a, b) => b.score - a.score).map(p => `<li><span class="name">${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ul>
     <p class="mp-intermission" id="intermission-clock" role="status">${S.paused ? 'Paused' : (n + 1 < total ? 'Next round' : 'Final scores') + ' in'} ${intermissionClock()}s</p>
-    ${me.host ? `<div class="intermission-actions"><button class="go" data-d="next" style="animation:mpin .5s ${delay}s both">${n + 1 < total ? 'Next round now' : 'See final scores now'}</button><button class="timer-toggle" data-d="pause" aria-pressed="${!!S.paused}">${S.paused ? 'Resume timer' : 'Pause timer'}</button></div>` : '<p class="wait">Moving on automatically…</p>'}<button data-a="leave">Leave game</button>`;
+    ${me.host ? `<div class="intermission-actions"><button class="go" data-d="next" style="animation:mpin .5s ${delay}s both">${n + 1 < total ? 'Next round now' : 'See final scores now'}</button><button class="timer-toggle" data-d="pause" aria-pressed="${!!S.paused}">${S.paused ? 'Resume timer' : 'Pause timer'}</button></div>` : '<p class="wait">Moving on automatically…</p>'}<button class="leave-link" data-a="leave">Leave game</button>`;
   }
   const ranked = [...players].sort((a, b) => b.score - a.score);
   const high = ranked[0]?.score ?? 0;
@@ -53,7 +53,7 @@ function play() {
   const pairsFound = Math.round(ranked.reduce((sum, player) => sum + player.score, 0) / 2);
   const rows = ranked.map((p, i) => `<li class="${p.score === high ? 'mp-leader' : ''}"><span class="name"><small class="mp-rank">${i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? '3rd' : `${i + 1}th`}</small>${esc(p.name)}${p.score === high ? '<small class="mp-winner-tag">WINNER</small>' : ''}</span><b>${p.score}</b></li>`).join('');
   return `<div class="mp-final"><p class="eyebrow">Match Point · ${total} rounds</p><h1>Final scores</h1><div class="mp-champion">${headline}<small>${high} ${high === 1 ? 'point' : 'points'}</small></div><div class="end-stats"><div class="end-stat"><b>${pairsFound}</b><span>Exact pairs found</span></div><div class="end-stat"><b>${total}</b><span>Prompts played</span></div><div class="end-stat"><b>${players.length}</b><span>Players</span></div></div><ul class="roster">${rows}</ul>
-  ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button data-a="leave">Leave game</button></div>`;
+  ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button class="leave-link" data-a="leave">Leave game</button></div>`;
 }
 
 const chip = (t, c = '', d = 0) => `<span class="mp-chip ${c}" style="animation-delay:${d}s">${t}</span>`;
