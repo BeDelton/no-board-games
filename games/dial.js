@@ -70,7 +70,7 @@ const clamp = v => Math.min(100, Math.max(0, Number(v) || 0));
 
 function advance(g) {
   if (g.index + 1 >= g.queue.length) return Object.assign(g, { phase: 'over', round: g.round + 1, advanceAt: null });
-  Object.assign(g, { index: g.index + 1, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1, advanceAt: null });
+  Object.assign(g, { index: g.index + 1, dial: 50, guesses: {}, live: {}, result: null, round: g.round + 1, advanceAt: null, advanceRemaining: null, paused: false });
 }
 
 export const actions = {
@@ -88,7 +88,7 @@ export const actions = {
   // A few seconds of grace after the timer lets everyone's automatic last-second submit arrive first.
   tick(g) {
     if (g.phase === 'write' && Date.now() >= g.deadline + 3000) finishWriting(g);
-    if (g.phase === 'guess' && g.result && g.advanceAt && Date.now() >= g.advanceAt) advance(g);
+    if (g.phase === 'guess' && g.result && !g.paused && g.advanceAt && Date.now() >= g.advanceAt) advance(g);
   },
   force(g) { if (g.phase === 'write') finishWriting(g); },
   move(g, me, { at, n }) {
@@ -104,6 +104,12 @@ export const actions = {
     if (g.players.every(p => p.id === writer || p.id in g.guesses)) reveal(g);
   },
   tally(g) { reveal(g); },
+  pause(g, me) {
+    if (g.host !== me.id) fail('Only the host can do that.');
+    if (g.phase !== 'guess' || !g.result) return;
+    if (g.paused) { g.advanceAt = Date.now() + Math.max(0, g.advanceRemaining || 0); g.advanceRemaining = null; g.paused = false; }
+    else if (g.advanceAt) { g.advanceRemaining = Math.max(0, g.advanceAt - Date.now()); g.advanceAt = null; g.paused = true; }
+  },
   next(g, me) {
     if (g.host !== me.id) fail('Only the host can do that.');
     if (g.phase === 'guess' && g.result) advance(g);
@@ -124,7 +130,7 @@ export function view(g, me) {
   if (g.phase === 'guess') {
     const b = g.queue[g.index];
     Object.assign(out, {
-      advanceAt: g.advanceAt || null, index: g.index, total: g.queue.length, team: g.team, dial: g.settings.solo ? null : g.dial,
+      advanceAt: g.advanceAt || null, advanceRemaining: g.advanceRemaining ?? null, paused: !!g.paused, index: g.index, total: g.queue.length, team: g.team, dial: g.settings.solo ? null : g.dial,
       board: { ...b, target: g.result || b.owner === me.id ? b.target : null },
       locked: g.guesses[me.id] ?? null, live: g.settings.solo && b.owner === me.id ? { ...g.live, ...g.guesses } : null, result: g.result
     });
