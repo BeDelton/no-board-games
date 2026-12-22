@@ -44,7 +44,7 @@ function play() {
     ${silent.length ? `<p>No answer: ${silent.map(name).join(', ')}</p>` : ''}
     <h2>Scores</h2><ul class="roster">${[...players].sort((a, b) => b.score - a.score).map(p => `<li><span class="name">${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ul>
     <p class="mp-intermission" id="intermission-clock" role="status">${S.paused ? 'Paused' : (n + 1 < total ? 'Next round' : 'Final scores') + ' in'} ${intermissionClock()}s</p>
-    ${me.host ? `<div class="intermission-actions"><button class="go" data-d="next" style="animation:mpin .5s ${delay}s both">${n + 1 < total ? 'Next round now' : 'See final scores now'}</button><button class="timer-toggle" data-d="pause" aria-pressed="${!!S.paused}">${S.paused ? '▶ Resume timer' : 'Ⅱ Pause timer'}</button></div>` : '<p class="wait">Moving on automatically…</p>'}<button data-a="leave">Leave game</button>`;
+    ${me.host ? `<div class="intermission-actions"><button class="go" data-d="next" style="animation:mpin .5s ${delay}s both">${n + 1 < total ? 'Next round now' : 'See final scores now'}</button><button class="timer-toggle" data-d="pause" aria-pressed="${!!S.paused}">${S.paused ? 'Resume timer' : 'Pause timer'}</button></div>` : '<p class="wait">Moving on automatically…</p>'}<button data-a="leave">Leave game</button>`;
   }
   const ranked = [...players].sort((a, b) => b.score - a.score);
   const high = ranked[0]?.score ?? 0;
