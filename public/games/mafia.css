@@ -139,3 +139,9 @@ button.sub{filter:grayscale(1);opacity:.65;transition:filter .5s,opacity .5s}but
 .end-awards b{font:1rem var(--slab);overflow-wrap:anywhere}
 @media(max-width:350px){.end-stats{gap:.3rem}.end-stat{padding:.55rem .2rem}.end-stat b{font-size:1.1rem}.end-stat span{font-size:.66rem}}
 @media(prefers-reduced-motion:reduce){.end-board{animation:none!important}}
+
+.mafia-intermission{display:flex;flex-direction:column;align-items:center;gap:.25rem;margin:.7rem 0 1rem;padding:.8rem;border:var(--line);border-radius:.9rem;background:var(--sun);text-align:center;box-shadow:0 3px 0 var(--ink)}
+.mafia-intermission b{font:1.1rem var(--slab)}
+.mafia-intermission span{font-size:.82rem}
+.mafia-intermission button{width:auto;min-width:10rem;margin:.35rem 0 0;text-align:center}
+.dc-intermission,.mp-intermission{margin:.6rem 0;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
