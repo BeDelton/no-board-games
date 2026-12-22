@@ -65,7 +65,9 @@ async function update(code, fn) {
     if (!raw) fail('No room with that code.');
     const g = JSON.parse(raw);
     const out = await fn(g);
-    if (Number(await redis('EVAL', CAS, 1, key, raw, JSON.stringify(g), TTL)) === 1) return out;
+    const next = JSON.stringify(g);
+    if (next === raw) return out;
+    if (Number(await redis('EVAL', CAS, 1, key, raw, next, TTL)) === 1) return out;
   }
   fail('The room is busy. Try again.');
 }
