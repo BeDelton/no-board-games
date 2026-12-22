@@ -155,7 +155,7 @@ function lobby() {
 }
 // ---- Host-only tools are labelled "(Host only)" and need a second tap to confirm.
 const HOST_ACTIONS = new Set(['start', 'kick', 'force', 'tally', 'lobby', 'more', 'next']);
-const NO_CONFIRM = new Set([]);   // add an action name here to let it work with a single tap
+const NO_CONFIRM = new Set(['start', 'lobby', 'next']);   // these work with a single tap; every other host action asks for a second tap
 let armed = null, armTimer;
 const hostKey = b => (b.dataset.a || b.dataset.d) + ':' + (b.dataset.id || '');
 function markHost() {
