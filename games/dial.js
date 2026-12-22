@@ -17,7 +17,8 @@ const points = (guess, target) => { const d = Math.abs(guess - target); return d
 
 export function start(g) {
   if (g.players.length < 2) fail('You need at least 2 players.');
-  let deck = [];
+  // The room keeps its place in the deck, so pairs do not repeat until all have been used.
+  let deck = g.pairDeck || [];
   const boards = [];
   g.players.forEach(p => {
     for (let i = 0; i < 3; i++) {
@@ -27,6 +28,7 @@ export function start(g) {
     }
     p.score = 0; p.hintPts = 0; p.guessPts = 0;
   });
+  g.pairDeck = deck;
   Object.assign(g, { phase: 'write', round: (g.round || 0) + 1, log: [], boards, submitted: {}, writeWarning: null, deadline: Date.now() + WRITE_MS + (g.settings.tutorial ? 30000 : 0), queue: [], team: 0 });
 }
 

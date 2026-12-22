@@ -152,3 +152,36 @@ test('word and prompt lists have no duplicates', async () => {
   assert.equal(new Set(prompts).size, prompts.length);
   console.log('prompts', prompts.length);
 });
+
+test('words, prompts and dial pairs do not repeat within a room', async () => {
+  const imposter = await room('imposter', ['a', 'b', 'c']);
+  const words = [];
+  for (let i = 0; i < 40; i++) {
+    await imposter.as(0, 'start');
+    words.push(imposter.stored().word);
+    await imposter.as(0, 'end');
+  }
+  assert.equal(new Set(words).size, 40);
+
+  const match = await room('matchpoint', ['a', 'b', 'c']);
+  const prompts = [];
+  for (let game = 0; game < 4; game++) {
+    await match.as(0, 'start');
+    prompts.push(...match.stored().deck.slice(0, 8));
+    for (let n = 0; n < 8; n++) {
+      await match.as(0, 'force');
+      await match.as(0, 'next');
+    }
+    await match.as(0, 'lobby');
+  }
+  assert.equal(new Set(prompts).size, 32);
+
+  const dial = await room('dial', ['a', 'b']);
+  const pairs = [];
+  for (let game = 0; game < 4; game++) {
+    await dial.as(0, 'start');
+    pairs.push(...dial.stored().boards.map(b => b.left + '/' + b.right));
+    await dial.as(0, 'end');
+  }
+  assert.equal(new Set(pairs).size, 24);
+});

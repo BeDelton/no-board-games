@@ -27,9 +27,16 @@ export function start(g) {
   if (s.imposters * 2 >= n) fail('Too many imposters for this many players.');
   const cats = Object.keys(WORDS).filter(k => s[k]);
   if (!cats.length) fail('Pick at least one word category.');
-  const category = cats[randomInt(cats.length)];
-  const list = WORDS[category].split(',');
-  const [word, hint] = list[randomInt(list.length)].split(':');
+  // No word comes up twice in a room until the chosen categories run out.
+  const words = k => WORDS[k].split(',').map(x => x.split(':'));
+  let used = g.usedWords || [];
+  const unused = k => words(k).filter(([w]) => !used.includes(w));
+  if (!cats.some(k => unused(k).length)) used = used.filter(w => !cats.some(k => words(k).some(x => x[0] === w)));
+  const open = cats.filter(k => unused(k).length);
+  const category = open[randomInt(open.length)];
+  const list = unused(category);
+  const [word, hint] = list[randomInt(list.length)];
+  g.usedWords = [...used, word];
   const ids = shuffle(g.players.map(p => p.id));
   const imposters = shuffle(ids).slice(0, s.imposters);
   g.players.forEach(p => Object.assign(p, { alive: true, role: imposters.includes(p.id) ? 'imposter' : 'crew' }));

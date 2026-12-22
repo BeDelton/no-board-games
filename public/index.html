@@ -232,6 +232,20 @@ window.addEventListener('click', e => {
   markHost();
 }, true);
 
+// ---- Keep the screen on during a game, so phones do not lock and drop out.
+let wake = null, waking = false;
+const inGame = () => !!S && !['lobby', 'over'].includes(S.phase) && !(S.game === 'imposter' && S.phase === 'reveal');
+async function stayAwake() {
+  if (!inGame()) { wake?.release().catch(() => {}); wake = null; return; }
+  if (waking || (wake && !wake.released) || document.hidden || !navigator.wakeLock) return;
+  waking = true;
+  try { wake = await navigator.wakeLock.request('screen'); } catch {} // e.g. low battery mode
+  waking = false;
+}
+// The browser drops the lock when the page is hidden, and some only grant it after a tap.
+document.addEventListener('visibilitychange', stayAwake);
+document.addEventListener('pointerup', stayAwake);
+
 // ---- Smooth, spam-proof game card arrows.
 let deckBusy = false, deckIdx = null, deckTimer;
 function slide(dir) {
@@ -258,6 +272,7 @@ document.addEventListener('keydown', e => {
 });
 
 function render() {
+  stayAwake();
   if (deckBusy || (S && window.Games[S.game]?.busy?.())) return; // never redraw mid-drag or mid-slide
   const now = S ? S.code + S.phase + S.round : '';
   if (now !== turn) { turn = now; chosen = null; if (S) Games[S.game].onTurn(S.phase); }
@@ -270,8 +285,7 @@ function render() {
   $('#app').innerHTML = !S ? home() : S.phase === 'lobby' ? lobby() : Games[S.game].play();
   if (S && S.phase !== 'lobby') document.querySelector('.qr')?.remove();
   // The host can call off a game in progress. Finished games already offer "Play again".
-  const playing = S && !['lobby', 'over'].includes(S.phase) && !(S.game === 'imposter' && S.phase === 'reveal');
-  if (playing && S.me.host) $('#app').insertAdjacentHTML('beforeend', '<button data-a="end">Back to lobby</button>');
+  if (inGame() && S.me.host) $('#app').insertAdjacentHTML('beforeend', '<button data-a="end">Back to lobby</button>');
   const deck = $('#deck'), card = deck?.querySelector('[aria-pressed=true]');
   if (deck && card) {
     const mid = card.offsetLeft - (deck.clientWidth - card.offsetWidth) / 2;

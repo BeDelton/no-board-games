@@ -22,8 +22,14 @@ const norm = t => {
   return kept.join('').replace(/(?<=.{3})s$/, '');
 };
 
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
 function openRound(g) {
   g.prompt = g.deck[g.n];
+  g.usedPrompts = [...(g.usedPrompts || []), g.prompt];
   g.answers = {};
   g.result = null;
   g.phase = 'answer';
@@ -33,10 +39,16 @@ function openRound(g) {
 
 export function start(g) {
   if (g.players.length < 3) fail('You need at least 3 players.');
-  const deck = [...PROMPTS];
-  for (let i = deck.length - 1; i > 0; i--) { const j = randomInt(i + 1); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  // Prompts this room has not seen come first. Once they run short, start the list over.
+  const total = Math.min(g.settings.rounds, PROMPTS.length);
+  const used = g.usedPrompts || [];
+  let deck = shuffle(PROMPTS.filter(p => !used.includes(p)));
+  if (deck.length < total) {
+    deck = [...deck, ...shuffle(PROMPTS.filter(p => !deck.includes(p)))];
+    g.usedPrompts = [];
+  }
   g.players.forEach(p => { p.score = 0; });
-  Object.assign(g, { deck, n: 0, total: Math.min(g.settings.rounds, deck.length), round: (g.round || 0) + 1 });
+  Object.assign(g, { deck, n: 0, total, round: (g.round || 0) + 1 });
   openRound(g);
 }
 

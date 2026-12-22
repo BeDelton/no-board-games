@@ -20,6 +20,8 @@ Party games that run on everyone's phone. One person creates a room, the others 
 
 Each tutorial plays once per phone, and **How to play** in the lobby replays it. The host can return everyone to the lobby mid-game. Leaving takes two taps.
 
+Screens stay on during a game where the browser allows it. Words, prompts and dial pairs do not repeat within a room until the list runs out.
+
 Players can only join while the room is in the lobby. A host who leaves, or is disconnected for three minutes, is replaced by another player. Rooms expire 6 hours after the last change.
 
 ## Rules as built
