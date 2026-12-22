@@ -22,16 +22,24 @@ function game() {
   if (phase === 'over') return `<h1>${S.winner === 'town' ? 'The villagers win' : 'The Mafia win'}</h1>${news}
     ${circle()}
     ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : ''}<button data-a="leave">Leave room</button>`;
-  const prompt = !night ? 'Talk it out, then vote' : { mafia: 'Choose who to kill', doctor: 'Choose who to save', detective: 'Choose who to investigate', villager: 'Who do you suspect?' }[me.role];
+  const prompt = !night ? 'Discuss, then vote to eliminate a player' : { mafia: 'Choose a player for the Mafia to target', doctor: 'Choose a player to protect tonight', detective: 'Choose a player to investigate', villager: 'Choose a player you suspect' }[me.role];
   const sel = me.pick || chosen;
-  return `<h1>${night ? 'Night' : 'Day'} ${S.round}</h1>${news}
+  const waitingCount = night ? Number(S.waiting) || 0 : S.waiting.length;
+  const submitted = players.filter(p => p.alive).length - waitingCount;
+  const waitingNames = night ? '' : S.waiting.map(esc).join(' · ');
+  const statusTitle = !me.alive ? 'You are out — watch the round' : me.pick ? 'Your choice is locked' : 'Your move';
+  const statusDetail = !me.alive ? 'You no longer need to choose.' : me.pick ? 'Keep your choice private. The phase advances when everyone has locked in.' : prompt;
+  const progress = waitingCount
+    ? `<b>Waiting for ${waitingCount} ${waitingCount === 1 ? 'player' : 'players'}</b>${waitingNames ? `<span>${waitingNames}</span>` : ''}`
+    : '<b>Everyone is ready</b><span>Moving to the next phase…</span>';
+  return `<div class="mafia-phase"><span class="mafia-phase-kicker">${night ? 'NIGHT PHASE' : 'DAY PHASE'} · ROUND ${S.round}</span><h1>${night ? 'Night' : 'Day'} ${S.round}</h1></div>${news}
   <button id="card">Hold to see your role</button>
-  <h2>${me.alive ? prompt : 'You are out. Watch quietly.'}</h2>
+  <div class="mafia-action" role="status"><b>${statusTitle}</b><span>${statusDetail}</span></div>
   ${circle(sel)}
   ${me.alive ? `${night ? '' : `<button data-pick="skip" aria-pressed="${sel === 'skip'}" ${me.pick ? 'disabled' : ''}>Vote for nobody</button>`}
     <button class="go" data-a="pick" ${me.pick || !chosen ? 'disabled' : ''}>${me.pick ? 'Choice locked' : 'Lock in choice'}</button>` : ''}
-  ${night ? `<p>Waiting on ${S.waiting} player(s).</p>` : ''}
-  ${me.host ? '<button data-a="force">End this phase now (if someone is away)</button>' : ''}<button data-a="leave">Leave game</button>`;
+  <div class="mafia-progress" role="status">${progress}<small>${submitted} of ${players.filter(p => p.alive).length} players locked in</small></div>
+  ${me.host ? '<button data-a="force">End this phase early</button>' : ''}<button data-a="leave">Leave game</button>`;
 }
 function secret() {
   const { me, players } = S;
