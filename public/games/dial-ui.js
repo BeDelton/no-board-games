@@ -104,7 +104,7 @@ const clock = () => { const s = Math.max(0, Math.ceil((S.deadline - Date.now()) 
 const intermissionClock = () => Math.max(0, Math.ceil((S.paused ? (S.advanceRemaining || 0) : (S.advanceAt || Date.now()) - Date.now()) / 1000));
 
 function rules(s, off) {
-  return `<label>Show tutorial<input type="checkbox" data-s="tutorial" ${s.tutorial ? 'checked' : ''} ${off}></label><label>Dial<select data-s="solo" ${off}><option value="0">Shared dial</option><option value="1" ${s.solo ? 'selected' : ''}>Solo dials</option></select></label>`;
+  return `<label>Show tutorial<input type="checkbox" data-s="tutorial" ${s.tutorial ? 'checked' : ''} ${off}></label><label>Dial<select data-s="solo" ${off}><option value="0">Shared dial</option><option value="1" ${s.solo ? 'selected' : ''}>Solo dials</option></select></label><label>Prompts per player<select data-s="prompts" ${off}>${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${(s.prompts || 3) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
 }
 
 function play() {
@@ -169,12 +169,13 @@ const bubble = t => `<div class="tbubble">${t}</div>`;
 const tends = (l, r) => `<div style="display:flex;justify-content:space-between;width:16rem;font-weight:700;margin-top:.3rem"><span>← ${l}</span><span>${r} →</span></div>`;
 const phases = `<div class="ph"><div><b>1</b>Write hints</div><span>&rarr;</span><div><b>2</b>Guess</div></div>`;
 const SCORING = 'Land in the middle for 4 points, the next bands for 3, the outer bands for 2. Miss the colors and you score 0.';
-function dialScenes(solo) {
+function dialScenes(solo, n) {
+  const one = n === 1;
   return [
     [phases, 'This game has 2 phases. Phase 1: everyone secretly writes hints. Phase 2: everyone guesses where each hint points. We will go through each one.', 'How the game works'],
     [tutDial(bandsAt(50), tends('Hot', 'Cold')), 'Every board is a half-circle dial between two opposite words, like Hot and Cold. Somewhere on it is a hidden target, shown by the colored zone. Only the person who owns the board can see the target.', 'The board'],
-    [tutDial(bandsAt(50), bubble('“Cozy”') + tends('Hot', 'Cold')), 'You get 3 boards. For each one, type a short clue that points at the middle of the colored zone. If the target is halfway between Hot and Cold, a clue like “Cozy” works. Use Back and Next prompt to reach your other boards. When all three boxes are filled, tap Submit all answers.', 'Phase 1 of 2 · Write hints'],
-    [`<div class="ph"><div><b>5:00</b>to write</div><div><b>3 of 3</b>boxes filled</div></div>`, 'Everyone writes at the same time. After you submit, you wait on a loading screen until everyone else has submitted. Then, or when the 5 minutes run out, Phase 2 starts by itself.', 'Phase 1 of 2 · Write hints'],
+    [tutDial(bandsAt(50), bubble('“Cozy”') + tends('Hot', 'Cold')), `You get ${n} ${one ? 'board. Type' : 'boards. For each one, type'} a short clue that points at the middle of the colored zone. If the target is halfway between Hot and Cold, a clue like “Cozy” works. ${one ? 'When your box is filled' : 'Use Back and Next prompt to reach your other boards. When every box is filled'}, tap Submit all answers.`, 'Phase 1 of 2 · Write hints'],
+    [`<div class="ph"><div><b>5:00</b>to write</div><div><b>${n} of ${n}</b>${one ? 'box' : 'boxes'} filled</div></div>`, 'Everyone writes at the same time. After you submit, you wait on a loading screen until everyone else has submitted. Then, or when the 5 minutes run out, Phase 2 starts by itself.', 'Phase 1 of 2 · Write hints'],
     solo
       ? [tutDial(sweep(70) + sweep(112, .3) + tag(70, 'Ann', 56) + tag(112, 'Ben', 44), tends('Hot', 'Cold')), 'Now the hints come up one at a time. You will see the hint, but not the target. Drag your own red needle to where you think the hint points, then tap Lock in guess. The person who wrote the hint stays quiet and watches.', 'Phase 2 of 2 · Guess']
       : [tutDial(sweep(90), tends('Hot', 'Cold')), 'Now the hints come up one at a time. You will see the hint, but not the target. Everyone except the writer shares one dial. Talk it over, drag the red needle to where the hint points, then tap Lock in guess. The writer stays quiet.', 'Phase 2 of 2 · Guess'],
@@ -184,7 +185,7 @@ function dialScenes(solo) {
     [tutDial(zones() + sweep(solo ? 130 : 144) + (solo ? sweep(104, .3) + tag(130, 'Ann', 56) + tag(104, 'Ben', 44) : '')), 'After everyone locks in, the target is revealed and points are added. The host taps Next hint. At the end, a gauge from Poor to Amazing shows how you did' + (solo ? ', and the most points wins.' : '.'), 'The end']
   ];
 }
-const SHARED = dialScenes(false), SOLO = dialScenes(true);
+const scenes = () => dialScenes(!!S.settings.solo, S.settings.prompts || 3);
 
 function onTurn(phase) {
   endTutorial();
@@ -194,7 +195,7 @@ function onTurn(phase) {
   Object.keys(cur).forEach(k => delete cur[k]);
   lastDialIndex = null;
   autoSent = false;
-  if (phase === 'write' && S.settings.tutorial) tutorial(S.settings.solo ? SOLO : SHARED, () => {});
+  if (phase === 'write' && S.settings.tutorial) tutorial(scenes(), () => {});
   ended = false;
 }
 
@@ -282,5 +283,5 @@ setInterval(() => {
 }, 500);
 
 const art = tutDial(bandsAt(42) + `<g transform="rotate(${52 * 1.8} 100 100)"><line x1="100" y1="100" x2="34" y2="100" stroke="#14213d" stroke-width="5.500" stroke-linecap="round"/><line x1="100" y1="100" x2="34" y2="100" stroke="#ff3b4e" stroke-width="3.200" stroke-linecap="round"/></g>`).replace(/style="width:16rem;overflow:visible"/, 'style="overflow:visible"').replace(/^<div[^>]*>/, '').replace(/<\/div>$/, '');
-return { art, name: 'Dead Center', min: 2, blurb: 'Write clues that point to a hidden spot between two opposites, then guess where it is on the dial.', rules, howto: () => S.settings.solo ? SOLO : SHARED, play, onTurn, busy: () => dragging };
+return { art, name: 'Dead Center', min: 2, blurb: 'Write clues that point to a hidden spot between two opposites, then guess where it is on the dial.', rules, howto: scenes, play, onTurn, busy: () => dragging };
 })();
