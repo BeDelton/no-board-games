@@ -98,6 +98,11 @@ button[data-host]:not(.go):not(.leave-link):not(.seat):active:not(:disabled){tra
 button[data-host]:not(.go):not(.leave-link):not(.seat):hover{opacity:1;background:#26201b08}
 button[data-host].armed{opacity:1}
 
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .08s,opacity .15s}
+button:not(:disabled):active{transform:scale(.96)}
+button.pending{opacity:.6;pointer-events:none;animation:pending .7s .25s infinite alternate}
+@keyframes pending{to{opacity:.35}}
+@media(prefers-reduced-motion:reduce){button{transition:none}button.pending{animation:none}}
 </style>
 <link rel="stylesheet" href="/games/mafia.css">
 <link rel="stylesheet" href="/games/countup.css">
@@ -148,6 +153,8 @@ let shownGame = null, session = store.get(), S = null, chosen = null, last = '',
 
 async function api(action, data = {}) {
   const mine = ++seq, sent = Date.now();
+  const button = action === 'state' ? null : tapped;
+  button?.classList.add('pending');
   try {
     const r = await fetch('/api/game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...session, ...data }) });
     const j = await r.json();
@@ -161,6 +168,8 @@ async function api(action, data = {}) {
     if (mine <= left) return;
     $('#err').textContent = e.message;
     if (/No room|not in this room/.test(e.message)) leave();
+  } finally {
+    button?.classList.remove('pending');
   }
 }
 let left = 0;
@@ -337,7 +346,12 @@ document.addEventListener('change', e => {
 render();
 async function poll() {
   if (session && !document.hidden) await api('state');
-  setTimeout(poll, 2000);
+  setTimeout(poll, S && S.phase !== 'lobby' ? 1000 : 2000); // quicker during games
 }
 poll();
+// Catch up the moment someone unlocks their phone or returns to the tab.
+document.addEventListener('visibilitychange', () => { if (session && !document.hidden) api('state'); });
+// Remember the tapped button so it can show that the tap is on its way.
+let tapped = null;
+document.addEventListener('click', e => { tapped = e.target.closest('button'); }, true);
 </script>
