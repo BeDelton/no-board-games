@@ -6,8 +6,10 @@ import * as dial from '../games/dial.js';
 import * as countup from '../games/countup.js';
 import * as matchpoint from '../games/matchpoint.js';
 
+import * as fakefacts from '../games/fakefacts.js';
+
 // Add each new game here.
-const GAMES = { mafia, imposter, dial, countup, matchpoint };
+const GAMES = { mafia, imposter, dial, countup, matchpoint, fakefacts };
 const gameOf = g => GAMES[g.game] || mafia;
 // Phones check in every few seconds. After AWAY_MS without one, a player counts as disconnected.
 // The host job waits longer before moving, so a locked screen does not take it away.

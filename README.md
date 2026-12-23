@@ -11,6 +11,7 @@ Party games that run on everyone's phone. One person creates a room, the others 
 | Dead Center | 2–20 | Write a clue that points to a hidden spot on a dial |
 | Count Em' Up | 2–20 | Play secret number cards in ascending order, in silence |
 | Match Point | 3–20 | Match exactly one other player's answer |
+| Fake Facts | 3–20 | Invent fake answers and spot the real one |
 
 ## How to play
 

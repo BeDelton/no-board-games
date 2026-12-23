@@ -102,6 +102,7 @@ button[data-host].armed{opacity:1}
 <link rel="stylesheet" href="/games/mafia.css">
 <link rel="stylesheet" href="/games/countup.css">
 <link rel="stylesheet" href="/games/matchpoint.css">
+<link rel="stylesheet" href="/games/fakefacts.css">
 <main><div id="app"></div><p id="err" role="alert"></p></main>
 <script src="/vendor/qrcode.js"></script>
 <script src="/games/scenes.js"></script>
@@ -110,6 +111,7 @@ button[data-host].armed{opacity:1}
 <script src="/games/dial-ui.js"></script>
 <script src="/games/countup-ui.js"></script>
 <script src="/games/matchpoint-ui.js"></script>
+<script src="/games/fakefacts-ui.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -140,7 +142,7 @@ const gameCardBlurb = id => {
 // false for testing: every tab is a new player and a refresh forgets your seat. Set to true for real games.
 const REMEMBER_SESSION = false;
 // Lobby selector order. Add new games here.
-const GAME_ORDER = ['dial', 'imposter', 'countup', 'matchpoint', 'mafia'];
+const GAME_ORDER = ['dial', 'imposter', 'countup', 'matchpoint', 'mafia', 'fakefacts'];
 const store = { get(){ if (!REMEMBER_SESSION) return null; try { return JSON.parse(localStorage.mafia || 'null'); } catch { return null; } }, set(v){ if (!REMEMBER_SESSION) return; try { localStorage.mafia = JSON.stringify(v); } catch {} } };
 let shownGame = null, session = store.get(), S = null, chosen = null, last = '', turn = '', seq = 0, applied = 0, skew = null;
 

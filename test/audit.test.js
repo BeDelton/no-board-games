@@ -185,3 +185,20 @@ test('words, prompts and dial pairs do not repeat within a room', async () => {
   }
   assert.equal(new Set(pairs).size, 24);
 });
+
+test('Fake Facts formats answers alike and scores truth and lies', async () => {
+  const r = await room('fakefacts', ['a', 'b', 'c']);
+  await r.as(0, 'start');
+  await r.as(0, 'answer', { text: '  the blue-moon!! ' });
+  await r.as(1, 'answer', { text: 'Blue Moon' });
+  await r.as(2, 'answer', { text: 'green sun' });
+  const g = r.stored();
+  assert.equal(g.phase, 'pick');
+  assert.ok(g.options.every(o => /^[A-Z0-9 ]+$/.test(o.text)));
+  const truth = g.options.findIndex(o => o.truth), lie = g.options.findIndex(o => o.text === 'GREEN SUN');
+  await r.as(0, 'vote', { i: lie });
+  await r.as(1, 'vote', { i: truth });
+  await r.as(2, 'vote', { i: truth });
+  assert.deepEqual(r.stored().players.map(p => p.score), [0, 2, 3]);
+  assert.equal(r.stored().phase, 'reveal');
+});
