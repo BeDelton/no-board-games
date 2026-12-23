@@ -132,7 +132,7 @@ export default async function handler(req, res) {
       const me = newPlayer(body.name);
       for (let i = 0; i < 5; i++) {
         const code = Array.from({ length: 4 }, () => pick('ABCDEFGHJKLMNPQRSTUVWXYZ')).join('');
-        const g = { code, host: me.id, players: [me], game: 'mafia', settings: mafia.defaults(), phase: 'lobby', round: 0, picks: {}, log: [], winner: null };
+        const g = { code, host: me.id, players: [me], game: 'dial', settings: dial.defaults(), phase: 'lobby', round: 0, picks: {}, log: [], winner: null };
         if (await redis('SET', 'room:' + code, JSON.stringify(g), 'NX', 'EX', TTL))
           return res.json({ token: me.token, state: view(g, me) });
       }
