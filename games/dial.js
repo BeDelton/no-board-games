@@ -4,8 +4,8 @@ const PAIRS = 'Hot/Cold,Cheap/Expensive,Quiet/Loud,Boring/Exciting,Healthy/Unhea
 const WRITE_MS = 5 * 60 * 1000;
 const INTERMISSION_MS = 10000;
 
-export const defaults = () => ({ solo: false, tutorial: true });
-export const clean = s => ({ solo: !!Number(s.solo), tutorial: !!s.tutorial });
+export const defaults = () => ({ solo: false, tutorial: true, prompts: 3 });
+export const clean = s => ({ solo: !!Number(s.solo), tutorial: !!s.tutorial, prompts: Math.min(6, Math.max(1, Math.floor(Number(s.prompts)) || 3)) });
 
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
@@ -21,7 +21,7 @@ export function start(g) {
   let deck = g.pairDeck || [];
   const boards = [];
   g.players.forEach(p => {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (g.settings.prompts || 3); i++) {
       if (!deck.length) deck = shuffle([...PAIRS]);
       const [left, right] = deck.pop().split('/');
       boards.push({ id: p.id + i, owner: p.id, left, right, target: 3 + randomInt(95), hint: '' });
