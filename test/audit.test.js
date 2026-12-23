@@ -202,3 +202,12 @@ test('Fake Facts formats answers alike and scores truth and lies', async () => {
   assert.deepEqual(r.stored().players.map(p => p.score), [0, 2, 3]);
   assert.equal(r.stored().phase, 'reveal');
 });
+
+test('Fake Facts adds the truth on top of every player’s fake', async () => {
+  const r = await room('fakefacts', ['a', 'b', 'c', 'd', 'e']);
+  await r.as(0, 'start');
+  for (let i = 0; i < 5; i++) await r.as(i, 'answer', { text: 'fake ' + i });
+  const { options } = r.stored();
+  assert.equal(options.length, 6);
+  assert.equal(options.filter(o => o.truth && !o.by.length).length, 1);
+});

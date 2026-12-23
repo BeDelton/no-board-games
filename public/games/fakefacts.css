@@ -1,8 +1,7 @@
-html.tt-on,html.tt-on body{background:#4b1d7a}
 html.tt-on main{display:none}
-.tt-sting{position:relative;overflow:hidden;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;background:#4b1d7a}
-.tt-rays{position:absolute;width:160vmax;height:160vmax;top:50%;left:50%;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(#ffffff18 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 20%,transparent 50%);mask:radial-gradient(closest-side,#000 20%,transparent 50%);animation:tt-spin 8s linear infinite}
-.tt-sting h1{position:relative;font:3.2rem var(--slab);margin:0;text-shadow:.2rem .25rem 0 #1d2540}
+.tt-sting{position:relative;overflow:hidden;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);text-align:center}
+.tt-rays{position:absolute;width:160vmax;height:160vmax;top:50%;left:50%;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(#f2c14e40 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 20%,transparent 50%);mask:radial-gradient(closest-side,#000 20%,transparent 50%);animation:tt-spin 8s linear infinite}
+.tt-sting h1{position:relative;font:3.2rem var(--slab);margin:0;text-shadow:.15rem .2rem 0 #f2c14e}
 .tt-sting h1 span{display:inline-block;animation:tt-drop .6s cubic-bezier(.2,1.8,.4,1) calc(var(--i)*.07s) both}
 .tt-sting p{position:relative;font-weight:700;animation:tt-pop .5s 1s both}
 .tt-head{text-align:center;font-weight:700}
@@ -32,3 +31,14 @@ html.tt-on main{display:none}
 .ff-stamp{transform-origin:148px 109px;animation:ff-stamp 3s ease-in infinite}
 @keyframes ff-stamp{0%,15%{opacity:0;transform:scale(2.6) rotate(-30deg)}28%,88%{opacity:1;transform:rotate(-10deg)}100%{opacity:0;transform:rotate(-10deg)}}
 @media(prefers-reduced-motion:reduce){.ff-stamp{animation:none;transform:rotate(-10deg)}}
+.tt-stage{display:grid}.tt-stage>*{grid-area:1/1;min-width:0}
+.tt-slide{align-self:start;animation:tt-slide 3s both}
+.tt-slide .tt-card{margin:0}
+.tt-final{animation:tt-show .4s both}
+@keyframes tt-slide{0%{opacity:0;visibility:visible}8%,92%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@keyframes tt-show{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+.tt-stage .tt-board{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin:.4rem 0}
+.tt-stage .tt-board li{margin:0;padding:.25rem .6rem;gap:.4rem;font-size:.95rem;min-width:0}
+.tt-board li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-answer{text-align:center;margin:.2rem 0}.tt-unused{font-size:.8rem;text-align:center;margin:.4rem 0}
+.tt-opts.two{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.tt-opts.two .tt-opt{margin:0;font-size:1rem;overflow-wrap:anywhere}
