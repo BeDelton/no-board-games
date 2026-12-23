@@ -211,3 +211,14 @@ test('Fake Facts adds the truth on top of every player’s fake', async () => {
   assert.equal(options.length, 6);
   assert.equal(options.filter(o => o.truth && !o.by.length).length, 1);
 });
+
+test('Fake Facts puts a countdown on the reveal', async () => {
+  const r = await room('fakefacts', ['a', 'b', 'c']);
+  await r.as(0, 'start');
+  await r.as(0, 'force');
+  await r.as(0, 'force');
+  const g = r.stored();
+  assert.equal(g.phase, 'reveal');
+  const ms = g.deadline - Date.now();
+  assert.ok(ms > 11000 && ms <= 12000);
+});

@@ -21,7 +21,7 @@ function sting(title, sub, after) {
   document.querySelector('meta[name=theme-color]').content = '#f3ead9';
   document.body.append(el);
   window.scrollTo(0, 0);
-  stingTimer = setTimeout(() => { endSting(); after?.(); }, 2600);
+  stingTimer = setTimeout(() => { endSting(); after?.(); }, 1500);
 }
 
 const foot = () => `${S.me.host && S.phase !== 'reveal' ? '<button data-a="force">Move on (if someone is away)</button>' : ''}<button class="leave-link" data-a="leave">Leave game</button>`;
@@ -36,19 +36,19 @@ function play() {
       ${[...most('fooled', 'Smoothest liar', 'fooled'), ...most('found', 'Truth hound', 'found')].map(([t, v], i) => `<p class="tt-q tt-pop" ${at(1.5 + i * .4)}><b>${t}</b><br>${esc(v)}</p>`).join('')}
       ${me.host ? '<button class="go" data-a="lobby">Play again</button>' : '<p class="wait">Waiting for the host.</p>'}<button class="leave-link" data-a="leave">Leave game</button>`;
   }
-  const head = `<p class="tt-head">Round ${n + 1} of ${total}${phase === 'reveal' ? '' : ` · <span id="tt-clock">${left()}</span>s`}</p><div class="tt-q">${esc(S.question)}</div>`;
+  const head = `<p class="tt-head">Round ${n + 1} of ${total}${phase === 'reveal' ? `<br>${n + 1 < total ? 'Next round' : 'Final scores'} in ` : ' · '}<span id="tt-clock">${left()}</span>s</p><div class="tt-q">${esc(S.question)}</div>`;
   if (phase === 'answer') return `${head}${me.answer
     ? `<p class="tt-mine tt-pop">${esc(me.answer)}</p><p class="wait">Your fake fact is in.</p>${chips()}`
     : `<label for="tt-in">Make up an answer (${esc(S.kind)})</label><input id="tt-in" maxlength="24" autocomplete="off" value="${esc(draft)}"><button class="go" data-tt="send">Send my fake</button>`}${foot()}`;
-  if (phase === 'pick') return `${head}<p>Which one is true?</p><div class="tt-opts ${options.length > 6 ? 'two' : ''}">${options.map((o, i) => `<button class="tt-opt tt-pop ${me.vote === i ? 'sel' : ''}" ${at(3 + i * .2)} data-tt="vote" data-i="${i}" ${o.mine ? 'disabled' : ''}>${esc(o.text)}${o.mine ? '<small>yours</small>' : ''}</button>`).join('')}</div>${chips()}${foot()}`;
+  if (phase === 'pick') return `${head}<p>Which one is true?</p><div class="tt-opts ${options.length > 6 ? 'two' : ''}">${options.map((o, i) => `<button class="tt-opt tt-pop ${me.vote === i ? 'sel' : ''}" ${at(1.5 + i * .06)} data-tt="vote" data-i="${i}" ${o.mine ? 'disabled' : ''}>${esc(o.text)}${o.mine ? '<small>yours</small>' : ''}</button>`).join('')}</div>${chips()}${foot()}`;
   // One slide at a time, all in the same spot: each lie that caught someone, then the truth, then the scores.
   const shown = [...options.filter(o => !o.truth && o.voters.length), ...options.filter(o => o.truth)];
-  const step = 3, end = shown.length * step;
+  const step = 2, end = shown.length * step;
   const unused = options.filter(o => !o.truth && !o.voters.length && o.by.length);
   return `${head}<div class="tt-stage">${shown.map((o, i) => `<div class="tt-slide" ${at(i * step)}><div class="tt-card ${o.truth ? 'truth' : ''}" ${at(i * step)}>
       <h2>${esc(o.text)}</h2>
-      <p>${o.voters.length ? o.voters.map((id, j) => `<span class="tt-chip tt-pop" ${at(i * step + .4 + j * .05)}>${name(id)}</span>`).join('') : 'Nobody found it!'}</p>
-      <div class="tt-stamp" ${at(i * step + 1.2)}>${o.truth ? 'THE TRUTH' : o.by.length ? `LIE by ${o.by.map(name).join(' & ')}` : 'HOUSE LIE'}</div></div></div>`).join('')}
+      <p>${o.voters.length ? o.voters.map((id, j) => `<span class="tt-chip tt-pop" ${at(i * step + .25 + j * .02)}>${name(id)}</span>`).join('') : 'Nobody found it!'}</p>
+      <div class="tt-stamp" ${at(i * step + .65)}>${o.truth ? 'THE TRUTH' : o.by.length ? `LIE by ${o.by.map(name).join(' & ')}` : 'HOUSE LIE'}</div></div></div>`).join('')}
     <div class="tt-final" ${at(end)}><p class="tt-answer">Truth: <b>${esc(options.find(o => o.truth).text)}</b></p><ol class="tt-board">${board(end)}</ol>
       ${unused.length ? `<p class="tt-unused">Fooled nobody: ${unused.map(o => `${esc(o.text)} (${o.by.map(name).join(' & ')})`).join(', ')}</p>` : ''}
       ${me.host ? `<button class="go" data-a="next">${n + 1 < total ? 'Next round' : 'Final scores'}</button>` : '<p class="wait">Waiting for the host.</p>'}</div></div>${foot()}`;

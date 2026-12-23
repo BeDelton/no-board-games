@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
-const PICK_MS = 30000, GRACE = 3000, STING = 3000;
+const PICK_MS = 30000, GRACE = 3000, STING = 1500, SLIDE_MS = 2000, SCORES_MS = 10000;
 
 // [question, real answer, kind of answer, two house lies used when players write too few]
 const QUESTIONS = [
@@ -65,7 +65,9 @@ function reveal(g) {
     if (o.truth) { p.score += 2; p.found++; }
     else o.by.forEach(id => { const liar = g.players.find(x => x.id === id); if (liar) { liar.score++; liar.fooled++; } });
   }
-  Object.assign(g, { phase: 'reveal', round: g.round + 1 });
+  // Long enough for every slide, then time to read the scores.
+  const slides = g.options.filter((o, i) => o.truth || Object.values(g.votes).includes(i)).length;
+  Object.assign(g, { phase: 'reveal', round: g.round + 1, deadline: Date.now() + slides * SLIDE_MS + SCORES_MS });
 }
 function settle(g) {
   const ids = here(g).map(p => p.id);
@@ -92,6 +94,7 @@ export const actions = {
     settle(g);
   },
   tick(g) {
+    if (g.phase === 'reveal') { if (Date.now() >= g.deadline) actions.next(g); return; }
     if (Date.now() < g.deadline + GRACE) return;
     if (g.phase === 'answer') toPick(g); else reveal(g);
   },

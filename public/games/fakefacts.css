@@ -2,8 +2,8 @@ html.tt-on main{display:none}
 .tt-sting{position:relative;overflow:hidden;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);text-align:center}
 .tt-rays{position:absolute;width:160vmax;height:160vmax;top:50%;left:50%;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(#f2c14e40 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 20%,transparent 50%);mask:radial-gradient(closest-side,#000 20%,transparent 50%);animation:tt-spin 8s linear infinite}
 .tt-sting h1{position:relative;font:3.2rem var(--slab);margin:0;text-shadow:.15rem .2rem 0 #f2c14e}
-.tt-sting h1 span{display:inline-block;animation:tt-drop .6s cubic-bezier(.2,1.8,.4,1) calc(var(--i)*.07s) both}
-.tt-sting p{position:relative;font-weight:700;animation:tt-pop .5s 1s both}
+.tt-sting h1 span{display:inline-block;animation:tt-drop .35s cubic-bezier(.2,1.8,.4,1) calc(var(--i)*.03s) both}
+.tt-sting p{position:relative;font-weight:700;animation:tt-pop .3s .4s both}
 .tt-head{text-align:center;font-weight:700}
 .tt-q,.tt-card,.tt-board li{background:var(--panel);color:var(--ink);border:var(--line);border-radius:1rem}
 .tt-q{padding:1rem;font:1.3rem var(--slab);text-align:center;margin:.6rem 0}
@@ -14,14 +14,14 @@ html.tt-on main{display:none}
 .tt-chips{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin:.8rem 0}
 .tt-chips span,.tt-chip{display:inline-block;border:var(--line);border-radius:2rem;padding:.2rem .7rem;margin:.15rem}
 .tt-chips .in{background:#4db6ac;color:#1d2540}
-.tt-card{text-align:center;padding:.6rem;margin:.8rem 0;animation:tt-flip .6s both}
+.tt-card{text-align:center;padding:.6rem;margin:.8rem 0;animation:tt-flip .3s both}
 .tt-card h2{margin:.2rem}
 .tt-card.truth{background:#ffe08a;color:#1d2540}
-.tt-stamp{display:inline-block;border:.2rem solid #c62839;color:#c62839;border-radius:.4rem;padding:.2rem .7rem;font:1.2rem var(--slab);background:#fff;animation:tt-slam .45s cubic-bezier(.2,1.6,.4,1) both}
+.tt-stamp{display:inline-block;border:.2rem solid #c62839;color:#c62839;border-radius:.4rem;padding:.2rem .7rem;font:1.2rem var(--slab);background:#fff;animation:tt-slam .25s cubic-bezier(.2,1.6,.4,1) both}
 .truth .tt-stamp{color:#146c4e;border-color:#146c4e}
 .tt-board{list-style:none;padding:0}
 .tt-board li{display:flex;justify-content:space-between;padding:.5rem .9rem;margin:.35rem 0}
-.tt-pop{animation:tt-pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.tt-pop{animation:tt-pop .25s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes tt-pop{from{opacity:0;transform:scale(.4)}}
 @keyframes tt-drop{from{opacity:0;transform:translateY(-6rem) rotate(-30deg)}}
 @keyframes tt-spin{to{transform:rotate(1turn)}}
@@ -32,7 +32,7 @@ html.tt-on main{display:none}
 @keyframes ff-stamp{0%,15%{opacity:0;transform:scale(2.6) rotate(-30deg)}28%,88%{opacity:1;transform:rotate(-10deg)}100%{opacity:0;transform:rotate(-10deg)}}
 @media(prefers-reduced-motion:reduce){.ff-stamp{animation:none;transform:rotate(-10deg)}}
 .tt-stage{display:grid}.tt-stage>*{grid-area:1/1;min-width:0}
-.tt-slide{align-self:start;animation:tt-slide 3s both}
+.tt-slide{align-self:start;animation:tt-slide 2s both}
 .tt-slide .tt-card{margin:0}
 .tt-final{animation:tt-show .4s both}
 @keyframes tt-slide{0%{opacity:0;visibility:visible}8%,92%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
