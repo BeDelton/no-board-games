@@ -62,13 +62,26 @@ function secret() {
   return ['You are ' + (me.role === 'mafia' ? 'Mafia' : 'the ' + me.role), ...team, ...me.notes].join('\n');
 }
 // The moon or sun crosses the screen whenever the phase changes.
+// Night and day each get their own screen. The page is swapped out, not tinted, and the page
+// background and theme color change with it so the iPhone status bar matches.
+let cycleTimer;
+const CYCLE = { night: { color: '#0b0a24', title: 'Night falls' }, day: { color: '#ffd98a', title: 'Morning comes' } };
+function endCycle() {
+  clearTimeout(cycleTimer);
+  document.querySelector('.cycle')?.remove();
+  document.documentElement.classList.remove('cycle-night', 'cycle-day');
+  document.querySelector('meta[name=theme-color]').content = '#f3ead9';
+}
 function sky(phase) {
-  document.querySelector('.sky')?.remove();
-  const el = document.createElement('div');
-  el.className = 'sky ' + phase;
-  el.innerHTML = `<div class="orbit" aria-hidden="true"><div class="orb"></div></div><p role="status">${phase === 'night' ? 'Night falls' : 'Morning comes'}</p>`;
+  endCycle();
+  const el = document.createElement('section');
+  el.className = 'cycle ' + phase;
+  el.innerHTML = `<div class="orbit" aria-hidden="true"><div class="orb"></div></div><h1 role="status">${CYCLE[phase].title}</h1><p>${phase === 'night' ? 'Night' : 'Day'} ${S.round}</p>`;
+  document.documentElement.classList.add('cycle-' + phase);
+  document.querySelector('meta[name=theme-color]').content = CYCLE[phase].color;
   document.body.append(el);
-  setTimeout(() => el.remove(), 2600);
+  window.scrollTo(0, 0);
+  cycleTimer = setTimeout(endCycle, 3000);
 }
 // While the card is held the page is not redrawn, so another player locking in cannot close it.
 // When you let go, it catches up on anything that happened in the meantime.
@@ -115,6 +128,7 @@ function death(done) {
 function onTurn(phase) {
   endTutorial();
   endCut();
+  endCycle();
   const ev = S.event, fresh = ev && ev.id !== seen;
   seen = ev?.id || null;
   const mafiaWon = S.winner === 'mafia';
@@ -126,5 +140,5 @@ function onTurn(phase) {
 }
 
 const art = `<svg viewBox="0 0 160 100" aria-hidden="true"><rect x="22" y="28" width="108" height="24" rx="6" fill="#d2461f" stroke="#26201b" stroke-width="3"/><rect x="12" y="34" width="14" height="12" rx="3" fill="#26201b"/><rect x="40" y="21" width="12" height="7" rx="2" fill="#26201b"/><path d="M98 52h30l-8 38a6 6 0 0 1-6 5h-10a6 6 0 0 1-6-7z" fill="#f2c14e" stroke="#26201b" stroke-width="3" stroke-linejoin="round"/><path d="M60 52c0 14 6 18 17 18h7" fill="none" stroke="#26201b" stroke-width="3" stroke-linecap="round"/><path d="M78 52v10" stroke="#26201b" stroke-width="3" stroke-linecap="round"/></svg>`;
-return { art, name: 'Mafia', min: 4, blurb: 'Hidden roles. The Mafia secretly kill at night and the town votes out suspects by day. The app runs the whole game.', rules, howto: () => SCENES, play: game, onTurn, busy: () => held };
+return { art, leave: endCycle, name: 'Mafia', min: 4, blurb: 'Hidden roles. The Mafia secretly kill at night and the town votes out suspects by day. The app runs the whole game.', rules, howto: () => SCENES, play: game, onTurn, busy: () => held };
 })();
