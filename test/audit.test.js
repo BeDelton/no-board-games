@@ -222,3 +222,12 @@ test('Fake Facts puts a countdown on the reveal', async () => {
   const ms = g.deadline - Date.now();
   assert.ok(ms > 11000 && ms <= 12000);
 });
+
+test('Mafia leaves the chosen break after the night animation', async () => {
+  const r = await room('mafia', ['a', 'b', 'c', 'd']);
+  await r.as(0, 'settings', { settings: { mafia: 1, wait: 30, tutorial: false } });
+  await r.as(0, 'start');
+  await r.as(0, 'force');
+  const left = r.stored().advanceAt - Date.now();
+  assert.ok(left > 32000 && left <= 33000);
+});

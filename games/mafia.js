@@ -2,11 +2,18 @@ import { randomInt } from 'node:crypto';
 
 const fail = msg => { throw Object.assign(new Error(msg), { user: true }); };
 const pick = a => a[randomInt(a.length)];
-const INTERMISSION_MS = 10000;
+// How long the phones spend animating a result. The host's chosen break starts after that.
+function sceneMs(ev, reveal) {
+  const sky = 3000;
+  if (ev.type === 'night') return sky + (ev.out ? 3800 : 0);
+  const most = Math.max(0, ...Object.values(ev.votes));
+  return sky + most * 600 + 4200 + (ev.out ? 1500 + (reveal ? 2000 : 0) : 0);
+}
+const pause = g => sceneMs(g.event, g.settings.reveal) + (g.settings.wait || 15) * 1000;
 const alive = g => g.players.filter(p => p.alive);
 
-export const defaults = () => ({ mafia: 1, detective: true, doctor: true, selfSave: true, reveal: true, tutorial: true });
-export const clean = s => ({ mafia: Math.min(5, Math.max(1, Math.floor(Number(s.mafia)) || 1)), detective: !!s.detective, doctor: !!s.doctor, selfSave: !!s.selfSave, reveal: !!s.reveal, tutorial: !!s.tutorial });
+export const defaults = () => ({ mafia: 1, detective: true, doctor: true, selfSave: true, reveal: true, tutorial: true, wait: 15 });
+export const clean = s => ({ mafia: Math.min(5, Math.max(1, Math.floor(Number(s.mafia)) || 1)), detective: !!s.detective, doctor: !!s.doctor, selfSave: !!s.selfSave, reveal: !!s.reveal, tutorial: !!s.tutorial, wait: [10, 15, 30, 60].includes(Number(s.wait)) ? Number(s.wait) : 15 });
 
 // Most-picked id. Ties: random (night) or nobody (day vote).
 function tally(ids, randomTie) {
@@ -35,7 +42,7 @@ function resolve(g) {
     g.log.push(out ? `Morning comes. ${out.name} was killed in the night.` : 'Morning comes. Nobody died.');
     g.event = { id: Date.now(), type: 'night', out: out?.id || null };
     g.picks = {};
-    if (!checkWin(g)) { g.phase = 'day'; g.advanceAt = Date.now() + INTERMISSION_MS; g.advanceRemaining = null; g.paused = false; }
+    if (!checkWin(g)) { g.phase = 'day'; g.advanceAt = Date.now() + pause(g); g.advanceRemaining = null; g.paused = false; }
   } else {
     const out = g.players.find(p => p.id === tally(living.map(p => g.picks[p.id]).filter(Boolean), false));
     const votes = {};
@@ -43,7 +50,7 @@ function resolve(g) {
     if (out) out.alive = false;
     g.event = { id: Date.now(), type: 'vote', votes, out: out?.id || null, role: out && g.settings.reveal ? out.role : null };
     g.picks = {};
-    if (!checkWin(g)) { g.phase = 'night'; g.round++; g.advanceAt = Date.now() + INTERMISSION_MS; g.advanceRemaining = null; g.paused = false; g.log.push('Night falls. Everyone, make your choice.'); }
+    if (!checkWin(g)) { g.phase = 'night'; g.round++; g.advanceAt = Date.now() + pause(g); g.advanceRemaining = null; g.paused = false; g.log.push('Night falls. Everyone, make your choice.'); }
   }
 }
 

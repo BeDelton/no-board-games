@@ -2,7 +2,7 @@
 function rules(s, off) {
   const box = (k, t) => `<label>${t}<input type="checkbox" data-s="${k}" ${s[k] ? 'checked' : ''} ${off}></label>`;
   return `<label>Mafia members<input type="number" min="1" max="5" data-s="mafia" value="${s.mafia}" ${off}></label>
-  ${box('detective', 'Detective')}${box('doctor', 'Doctor')}${box('selfSave', 'Doctor can save themselves')}${box('reveal', 'Reveal roles on death')}${box('tutorial', 'Show tutorial')}`;
+  ${box('detective', 'Detective')}${box('doctor', 'Doctor')}${box('selfSave', 'Doctor can save themselves')}${box('reveal', 'Reveal roles on death')}${box('tutorial', 'Show tutorial')}<label>Break between day and night<select data-s="wait" ${off}>${[10, 15, 30, 60].map(v => `<option value="${v}" ${(s.wait || 15) === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select></label>`;
 }
 // Players sit around a table, with you at the bottom.
 function circle(sel) {
